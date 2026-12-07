@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-nav: "Nunito Sans", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  /* Palette: forest green, warm off-white, sage, charcoal, muted gold */
+  --color-forest: #163D35;
+  --color-forest-dark: #0F2C26; /* darker shade of forest for hover states and overlays */
+  --color-brand: #163D35; /* alias: primary brand colour = forest */
+  --color-paper: #F3F1E9;
+  --color-sage: #DCE7D8;
+  --color-ink: #252B27; /* charcoal: body text and headings */
+  --color-gold: #B5A47D;
+}
+
+body { @apply bg-paper text-base leading-relaxed text-ink/85 antialiased; }
+h1, h2, h3 { @apply font-display font-bold tracking-tight; }
+
+/* Language selector: show only the dropdown, without the "Powered by" block. */
+#google_translate_element .goog-te-gadget { font-size: 0; line-height: 0; color: transparent; }
+#google_translate_element .goog-te-gadget > span { display: none; }
+#google_translate_element select.goog-te-combo {
+  margin: 0;
+  min-width: 15rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 6px;
+  background: white;
+  padding: 0.6rem 1rem;
+  font: 400 1.05rem/1.4 var(--font-sans);
+  color: #555;
+}
+
+/* Smaller language selector on phones so it covers less content. */
+@media (max-width: 640px) {
+  #google_translate_element select.goog-te-combo { min-width: 0; width: 10.5rem; padding: .45rem .75rem; font-size: .95rem; }
+}
