@@ -1,0 +1,15 @@
+{% extends "bridgefunds_admin/base.html" %}
+{% block title %}{% if method %}Edit{% else %}Add{% endif %} method{% endblock %}
+{% block content %}
+  <p><a href="{% url 'staff_queue' section %}">Back to {{ section }}</a></p>
+  <h1>{% if method %}Edit {{ method.name }}{% else %}Add {{ section }} method{% endif %}</h1>
+  <form class="panel" method="post">
+    {% csrf_token %}
+    <p>Active methods are visible to users for new simulated requests.</p>
+    {% if section == "withdrawals" %}
+      <p>The fee is a flat simulated USDT charge. A 100 USDT request with a 2 USDT fee reserves 102 USDT. Rejection releases the full reservation. Changes apply to new requests.</p>
+    {% endif %}
+    {{ form.as_p }}
+    <button>Save method</button>
+  </form>
+{% endblock %}

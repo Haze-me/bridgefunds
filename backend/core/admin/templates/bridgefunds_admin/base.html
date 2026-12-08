@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Staff console{% endblock %} · BridgeFunds</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F3F1E9; color: #252B27; font: 1rem/1.5 system-ui, sans-serif; }
+    header { background: #163D35; color: white; border-bottom: 3px solid #B5A47D; }
+    header nav, main { margin: auto; max-width: 74rem; padding: 1.25rem; }
+    header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+    header a, header button { color: white; }
+    main { padding-bottom: 4rem; }
+    a { color: #163D35; text-underline-offset: .2em; }
+    h1, h2 { line-height: 1.2; }
+    .brand { color: #F3F1E9; font-size: 1.4rem; font-weight: 800; text-decoration: none; }
+    .brand em { color: #B5A47D; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; }
+    .panel { background: white; border: 1px solid #DCE7D8; border-radius: 1rem; padding: 1.25rem; margin-block: 1rem; }
+    .cards .panel { margin-block: 0; }
+    .notice, th { background: #DCE7D8; }
+    .notice { padding: .75rem 1rem; border-radius: .5rem; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .table { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .65rem; border-bottom: 1px solid #DCE7D8; }
+    button, .button { display: inline-block; border: 1px solid #163D35; border-radius: .45rem; background: #163D35; color: white; padding: .4rem .75rem; font: inherit; cursor: pointer; text-decoration: none; }
+    header button { border-color: #B5A47D; }
+    input, select { font: inherit; padding: .25rem; max-width: 100%; }
+    .error, .errorlist { color: #9a2222; }
+    :focus-visible { outline: 3px solid #B5A47D; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <header><nav aria-label="Staff navigation">
+    <a class="brand" href="{% url 'staff_console' %}">Bridge<em>Funds</em></a>
+    <a href="{% url 'staff_console' %}">Staff console</a>
+    <a href="{% url 'admin:index' %}">Management</a>
+    <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button>Log out</button></form>
+  </nav></header>
+  <main>
+    <p class="notice">Educational simulation · Simulated USDT · No real funds</p>
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

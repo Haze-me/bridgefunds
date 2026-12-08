@@ -1,8 +1,13 @@
 # HazeMobile
 
-Run: `npm install`, then `npm run dev`.
+The React and Vite app lives in `frontend/`. Django lives in `backend/`.
 
-- `src/data/site.js`: business name, contact details, menu
-- `src/data/packages.js`: tutorial packages
-- `src/components/`: header, footer, slider, shared pieces
-- `src/pages/`: one layout and its text per page; forms are demo only
+From the project root in PowerShell:
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Dependencies are already available in the current checkout. Use `npm.cmd run build` from `frontend/` to generate `frontend/dist/`. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for Django startup and testing commands.

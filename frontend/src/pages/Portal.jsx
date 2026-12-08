@@ -1,0 +1,583 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Navigate, Outlet, useNavigate, useOutletContext } from 'react-router-dom'
+import Brand from '../components/Brand'
+import { api } from '../data/api'
+import { formatAmount } from '../data/amounts'
+import { card, pill, wrap } from '../components/ui'
+import { PortalBanner, PortalChat, PortalLanguageSelect, PortalLocale, usePortalText } from '../components/PortalChrome'
+
+const navigation = [
+  ['Dashboard', '/dashboard'], ['Investment', '/investment'], ['Deposit', '/deposit'],
+  ['Withdraw', '/withdraw'], ['Transactions', '/transactions'],
+]
+const referralLinks = [['Referred Users', '/referrals'], ['Referral Commissions', '/referrals/commissions']]
+const accountLinks = [
+  ['Profile Settings', '/account'], ['Transfer Balance', '/account/transfer'],
+  ['Change password', '/account/password'],
+  ['2FA Security', '/account/2fa'], ['Support Ticket', '/account/support'],
+]
+const dropdowns = [
+  ['referrals', 'Referrals', referralLinks, 'min-w-52'],
+  ['account', 'Account', accountLinks, 'min-w-44'],
+]
+const referralKinds = [
+  ['deposit', 'Deposit Commission'], ['interest', 'Interest Commission'], ['investment', 'Investment Commission'],
+]
+const titles = {
+  balance: ['Available Balance', '₮'], interest_balance: ['Interest Wallet Balance', '%'],
+  bonus_balance: ['Bonus Balance', '✦'], total_invest: ['Total Invested', '↗'],
+  total_deposit: ['Total Deposited', '↓'], total_withdraw: ['Total Withdrawn', '↑'],
+  referral_earnings: ['Referral Earnings', '↔'],
+}
+export const field = 'rounded-lg border border-ink/20 bg-white px-4 py-3 text-ink'
+const sections = {
+  investments: ['/investments/plans/', '/investment/history', 'My Investments', 'Select Plan'],
+  deposits: ['/deposits/methods/', '/deposit/history', 'Deposit History', 'Proceed to Deposit'],
+  withdrawals: ['/withdrawals/methods/', '/withdraw/history', 'Withdrawal History', 'Simulate Withdrawal'],
+}
+const wallets = {
+  deposit: ['Deposit Wallet', 'balance'], interest: ['Interest Wallet', 'interest_balance'],
+  bonus: ['Bonus Wallet', 'bonus_balance'], referral: ['Referral Wallet', 'referral_earnings'],
+}
+
+export function useData(path, version = 0) {
+  const [result, setResult] = useState({})
+  useEffect(() => {
+    let active = true
+    api(path).then(data => { if (active) setResult({ path, version, data }) },
+      error => { if (active) setResult({ path, version, error }) })
+    return () => { active = false }
+  }, [path, version])
+  return result.path === path && result.version === version ? result : {}
+}
+
+export function Feedback({ error, loading, children }) {
+  const { t } = usePortalText()
+  if (error) return <p role="alert" className="mt-4">{error.message}</p>
+  if (loading) return <p role="status" className="mt-4">{t('Loading…')}</p>
+  return children
+}
+
+function PortalNavigation({ signedIn }) {
+  const { t } = usePortalText()
+  const navigate = useNavigate()
+  const [openMenu, setOpenMenu] = useState(null)
+  const [logout, setLogout] = useState({})
+  const nav = useRef(null)
+
+  async function signOut() {
+    setLogout({ busy: true })
+    try {
+      await api('/auth/logout/', { method: 'POST' })
+      navigate('/login', { replace: true })
+    } catch (error) {
+      setLogout({ error })
+    }
+  }
+
+  useEffect(() => {
+    if (!openMenu) return
+    function closeOutside(event) {
+      if (!nav.current?.contains(event.target)) setOpenMenu(null)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [openMenu])
+
+  function closeOnEscape(event) {
+    if (event.key !== 'Escape' || !openMenu) return
+    nav.current?.querySelector(`[aria-controls="portal-${openMenu}"]`)?.focus()
+    setOpenMenu(null)
+  }
+
+  return <nav ref={nav} onKeyDown={closeOnEscape} aria-label="Simulation portal" className="mt-4 flex flex-wrap gap-x-6 gap-y-3 font-nav">
+    {navigation.map(([text, to]) => (
+      <NavLink key={to} to={to} onClick={() => setOpenMenu(null)} className={({ isActive }) => isActive ? 'text-gold' : 'text-white hover:text-sage'}>{t(text)}</NavLink>
+    ))}
+    {dropdowns.map(([key, label, links, width]) => {
+      const expanded = openMenu === key
+      const menuId = `portal-${key}`
+      return <div key={key} className="relative">
+        <button type="button" aria-expanded={expanded} aria-controls={menuId} className="cursor-pointer hover:text-sage"
+          onClick={() => setOpenMenu(previous => previous === key ? null : key)}>
+          <span aria-hidden="true">{expanded ? '▾' : '▸'}</span> {t(label)}
+        </button>
+        <div id={menuId} className={`absolute z-10 mt-2 ${expanded ? 'grid' : 'hidden'} ${width} gap-3 rounded-lg bg-forest-dark p-4 shadow-lg`}>
+          {links.map(([text, to]) => <NavLink key={to} to={to} end onClick={() => setOpenMenu(null)}
+            className={({ isActive }) => isActive ? 'text-gold' : 'hover:text-gold'}>{t(text)}</NavLink>)}
+          {key === 'account' && signedIn && <button type="button" onClick={signOut} disabled={logout.busy}
+            className="border-t border-white/20 pt-3 text-left hover:text-gold disabled:opacity-60">{t('Logout')}</button>}
+        </div>
+      </div>
+    })}
+    {logout.error && <p role="alert" className="w-full text-sm text-sage">{logout.error.message}</p>}
+  </nav>
+}
+
+export function PortalLayout() {
+  return <PortalLocale><PortalShell /></PortalLocale>
+}
+
+function PortalShell() {
+  const { t } = usePortalText()
+  const { data: user, error } = useData('/account/')
+  if (error?.status === 401) return <Navigate to="/login" replace />
+  return (
+    <>
+      <header className="bg-forest px-5 py-5 text-white shadow-md">
+        <div className="mx-auto max-w-[1140px]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link to="/"><Brand onDark /></Link>
+            <PortalLanguageSelect />
+          </div>
+          <PortalNavigation signedIn={Boolean(user)} />
+        </div>
+      </header>
+      <PortalBanner />
+      <main className={`${wrap} pt-8 pb-24`}>
+        <p className="mb-5 rounded-xl bg-sage px-5 py-3 font-bold text-forest">{t('Educational simulation · Simulated USDT · No real funds')}</p>
+        <Feedback error={error} loading={!user}>
+          {user && <Outlet context={user} />}
+        </Feedback>
+      </main>
+      {user && <PortalChat />}
+    </>
+  )
+}
+
+export function Dashboard() {
+  const { t } = usePortalText()
+  const { data, error } = useData('/dashboard/')
+  const { data: recent, error: recentError } = useData('/transactions/recent/')
+  return <>
+    <ReferralLink />
+    <Feedback error={error} loading={!data}>
+      {data && <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {Object.entries(titles).map(([key, [title, icon]], index) => <article key={key} className={`${card} flex flex-col items-center justify-center px-5 py-6 text-center ${key === 'referral_earnings' ? 'sm:col-span-2 lg:col-span-1 lg:col-start-2' : ''}`}>
+          <span aria-hidden="true" className={`grid h-12 w-12 place-items-center rounded-full text-2xl font-bold ${index % 2 ? 'bg-sage text-forest' : 'bg-forest text-gold'}`}>{icon}</span>
+          <h2 className="mt-3 text-base text-ink">{t(title)}</h2>
+          <p className="mt-1 max-w-full break-words font-display text-3xl font-bold tabular-nums text-forest">{formatAmount(data[key])}</p>
+          <span className="mt-1 text-xs font-semibold tracking-wide text-ink/70">USDT</span>
+        </article>)}
+      </div>}
+    </Feedback>
+    <section className="mt-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl text-forest">{t('Recent activity')}</h2>
+        <Link to="/transactions" className="font-bold text-brand hover:underline">{t('Transactions')}</Link>
+      </div>
+      <Feedback error={recentError} loading={!recent}>
+        {recent && <Table rows={recent} columns={['date', 'reference', 'amount', 'wallet', 'description', 'post_balance']} />}
+      </Feedback>
+    </section>
+  </>
+}
+
+const columnLabels = {
+  reference: 'Reference', date: 'Date', created_at: 'Date', starts_at: 'Start date',
+  matures_at: 'Maturity date', method: 'Method', plan: 'Plan', amount: 'Amount (USDT)',
+  status: 'Status', fee: 'Fee (USDT)', identifier: 'Non-payable identifier',
+  illustrative_rate: 'Illustrative rate (%)', description: 'Description', type: 'Type',
+  username: 'Username', name: 'Name', source: 'From', level: 'Level', percent: 'Percent',
+  source_wallet: 'Source wallet',
+  has_proof: 'Proof',
+  wallet: 'Wallet', post_balance: 'Post balance (USDT)', received: 'Received interest (USDT)',
+  next_payment: 'Next payment', details: 'Details',
+}
+const decimalColumns = new Set(['amount', 'fee', 'illustrative_rate', 'percent', 'received', 'post_balance'])
+const dateColumns = new Set(['date', 'created_at', 'starts_at', 'matures_at', 'next_payment'])
+
+function Table({ rows, columns, detailsBase }) {
+  const { lang, t } = usePortalText()
+  if (!rows.length) return <p className="mt-4">{t('No records yet.')}</p>
+  const displayStatuses = { pending: 'Pending', confirmed: 'Confirmed', rejected: 'Rejected', expired: 'Expired', approved: 'Approved', completed: 'Completed', active: 'Active', matured: 'Matured' }
+  function value(row, key) {
+    if (key === 'source_wallet' || key === 'wallet') return t(wallets[row[key]]?.[0])
+    if (key === 'has_proof') return t(row[key] ? 'Uploaded' : 'No slip')
+    if (key === 'status' && displayStatuses[row[key]]) return t(displayStatuses[row[key]])
+    if (key === 'details') return <Link className="font-bold text-brand underline" to={`${detailsBase}/${row.reference}`}>{t('View')}</Link>
+    if (dateColumns.has(key)) return row[key] ? <time dateTime={row[key]}>{new Date(row[key]).toLocaleString(lang)}</time> : '—'
+    return decimalColumns.has(key) ? formatAmount(row[key]) : key === 'type' ? t(row[key]) : row[key]
+  }
+  return <div className="mt-4 overflow-x-auto rounded-xl bg-white">
+    <table className="w-full text-left text-sm">
+      <thead className="bg-sage"><tr>{columns.map(key => <th key={key} className="px-4 py-3">{t(columnLabels[key])}</th>)}</tr></thead>
+      <tbody>{rows.map((row, index) => <tr key={row.reference ? `${row.reference}:${row.wallet ?? ''}` : index} className="border-t border-ink/10">
+        {columns.map(key => <td key={key} className="px-4 py-3">{value(row, key)}</td>)}
+      </tr>)}</tbody>
+    </table>
+  </div>
+}
+
+export function RecordHistory({ path, columns, version, detailsBase }) {
+  const { t } = usePortalText()
+  const [page, setPage] = useState(1)
+  const { data, error } = useData(`${path}${path.includes('?') ? '&' : '?'}page=${page}`, version)
+  return <Feedback error={error} loading={!data}>
+    {data && <>
+      <Table rows={data.results} columns={detailsBase ? [...columns, 'details'] : columns} detailsBase={detailsBase} />
+      {(data.previous || data.next) && <div className="mt-4 flex items-center gap-4">
+        <button className={field} disabled={!data.previous} onClick={() => setPage(page - 1)}>{t('Previous')}</button>
+        <span>{t('Page')} {page}</span>
+        <button className={field} disabled={!data.next} onClick={() => setPage(page + 1)}>{t('Next')}</button>
+      </div>}
+    </>}
+  </Feedback>
+}
+
+function DepositOption({ option, action, active, busy, onSelect }) {
+  const { t } = usePortalText()
+  const identifierField = useRef(null)
+  const [copyStatus, setCopyStatus] = useState('')
+
+  async function copyIdentifier() {
+    try {
+      await navigator.clipboard.writeText(option.identifier)
+      setCopyStatus('Simulation identifier copied.')
+    } catch {
+      identifierField.current?.focus()
+      identifierField.current?.select()
+      setCopyStatus('Identifier selected. Copy it manually.')
+    }
+  }
+
+  return <article className={`${card} grid w-full min-w-0 items-center gap-5 p-4 sm:w-auto sm:basis-[calc(50%_-_0.625rem)] sm:p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] ${active ? 'ring-2 ring-gold' : ''}`}>
+    <div aria-hidden="true" className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-forest font-display text-5xl font-bold text-gold lg:h-24 lg:w-24 lg:text-6xl">₮</div>
+    <div className="min-w-0 divide-y divide-dashed divide-ink/15 rounded-xl border border-dashed border-ink/15 text-center">
+      <h2 className="break-words px-3 py-3 text-lg text-forest">{option.name}</h2>
+      <p className="px-3 py-3 text-sm">{t('Deposit fee')} <strong>0 USDT</strong></p>
+      <p className="px-3 py-3 text-sm font-semibold text-ink">{t('Non-payable simulation identifier')}</p>
+      <div className="px-3 py-3">
+        <div className="flex rounded-lg border border-ink/15">
+          <input ref={identifierField} aria-label={`Simulation identifier for ${option.name}`} readOnly value={option.identifier}
+            onFocus={event => event.target.select()} className="min-w-0 flex-1 rounded-l-lg bg-paper px-3 py-2.5 font-mono text-xs text-forest" />
+          <button type="button" onClick={copyIdentifier} className="shrink-0 rounded-r-lg bg-forest px-3 py-2.5 text-xs font-bold text-white hover:bg-forest-dark">
+            {t(copyStatus === 'Simulation identifier copied.' ? 'Copied' : 'Copy')}
+          </button>
+        </div>
+        <p role="status" className="sr-only">{t(copyStatus)}</p>
+      </div>
+      <div className="p-3">
+        <button type="button" className={`${pill} w-full px-4 text-sm`} disabled={busy} onClick={() => onSelect(option.id)}>{t(action)}</button>
+      </div>
+    </div>
+  </article>
+}
+
+function OperationOption({ option, kind, action, active, busy, onSelect }) {
+  const { t } = usePortalText()
+  if (kind === 'deposits') {
+    return <DepositOption option={option} action={action} active={active} busy={busy} onSelect={onSelect} />
+  }
+  const investment = kind === 'investments'
+  return <article className={`${card} w-full min-w-0 p-5 sm:w-auto sm:basis-[calc(50%_-_0.625rem)] ${investment ? 'flex flex-col text-center lg:basis-[calc(25%_-_1rem)]' : 'grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)]'} ${active ? 'ring-2 ring-gold' : ''}`}>
+    {!investment && <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-2xl bg-sage font-display text-3xl font-bold text-forest">₮</span>}
+    <div className={`flex min-w-0 flex-1 flex-col gap-4 ${investment ? 'h-full' : ''}`}>
+      <h2 className="break-words text-xl text-forest">{option.name}</h2>
+      {investment ? <dl className="grid flex-1 divide-y divide-ink/10 text-sm">
+        <div className="py-3"><dt>{t('Illustrative return over the term')}</dt><dd className="font-bold">{formatAmount(option.illustrative_rate)}%</dd></div>
+        <div className="py-3"><dt>{t('Duration')}</dt><dd className="font-bold">{option.duration_days} {t('days')}</dd></div>
+        <div className="py-3"><dt>{t('Simulated investment range')}</dt><dd className="break-words font-bold text-forest">{formatAmount(option.minimum)}–{formatAmount(option.maximum)} USDT</dd></div>
+      </dl> : <p className="rounded-lg bg-paper p-3 text-sm">{t('Simulated fee')} <strong>{formatAmount(option.fee)} USDT</strong></p>}
+      <button type="button" className={`${pill} w-full px-4 text-sm`} disabled={busy} onClick={() => onSelect(option.id)}>{t(action)}</button>
+    </div>
+  </article>
+}
+
+function OperationDialog({ title, close, children }) {
+  const { t } = usePortalText()
+  const dialog = useRef(null)
+  useEffect(() => {
+    const element = dialog.current
+    element.showModal()
+    element.querySelector('input[name="amount"]')?.focus()
+    return () => element.close()
+  }, [])
+
+  return <dialog ref={dialog} aria-labelledby="operation-dialog-title" className="m-auto w-full max-w-[calc(100%_-_2rem)] rounded-2xl border border-ink/15 bg-white p-0 text-ink shadow-xl backdrop:bg-forest-dark/65 sm:max-w-lg"
+    onCancel={event => { event.preventDefault(); close() }}>
+    <header className="flex items-center justify-between gap-4 border-b border-ink/10 px-5 py-4">
+      <h2 id="operation-dialog-title" className="text-xl text-forest">{title}</h2>
+      <button aria-label={t('Close')} type="button" onClick={close} className="rounded px-2 text-2xl hover:bg-sage">×</button>
+    </header>
+    {children}
+  </dialog>
+}
+
+function DepositAmountDialog({ option, dismiss, next }) {
+  const { t } = usePortalText()
+  function submit(event) {
+    event.preventDefault()
+    const input = event.currentTarget.elements.amount
+    if (!/[1-9]/.test(input.value)) {
+      input.setCustomValidity(t('Enter a positive amount with up to six decimal places.'))
+      input.reportValidity()
+      return
+    }
+    next(input.value)
+  }
+
+  return <OperationDialog title={option.name} close={dismiss}>
+    <form onSubmit={submit}>
+      <div className="px-5 py-6">
+        <label className="grid gap-2 font-bold">{t('Enter a simulated deposit amount')}
+          <span className="flex overflow-hidden rounded-lg border border-ink/20">
+            <input name="amount" inputMode="decimal" pattern="[0-9]{1,12}([.][0-9]{1,6})?" required placeholder="0"
+              onInput={event => event.currentTarget.setCustomValidity('')} className="min-w-0 flex-1 px-4 py-3" />
+            <span className="bg-sage px-4 py-3 text-sm text-forest">USDT</span>
+          </span>
+        </label>
+      </div>
+      <footer className="flex justify-end gap-3 border-t border-ink/10 px-5 py-4">
+        <button type="button" className={field} onClick={dismiss}>{t('Close')}</button>
+        <button type="submit" className={pill}>{t('Next')}</button>
+      </footer>
+    </form>
+  </OperationDialog>
+}
+
+export function Operation({ kind }) {
+  const { t } = usePortalText()
+  const navigate = useNavigate()
+  const isDeposit = kind === 'deposits'
+  const [optionsPath, historyPath, historyLabel, action] = sections[kind]
+  const { data: options, error } = useData(optionsPath)
+  const [target, setTarget] = useState('')
+  const [source, setSource] = useState('deposit')
+  const [amount, setAmount] = useState('')
+  const { data: balances, error: balanceError } = useData('/dashboard/')
+  const [review, setReview] = useState(false)
+  const [status, setStatus] = useState({})
+  const attempt = useRef(null)
+  const selected = options?.find(option => String(option.id) === target)
+
+  function select(id) {
+    setStatus({})
+    setReview(false)
+    setAmount('')
+    setSource('deposit')
+    setTarget(String(id))
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (!selected || status.busy) return
+    if (!review) {
+      if (!/[1-9]/.test(amount)) {
+        setStatus({ error: new Error(t('Enter a positive amount with up to six decimal places.')) })
+        return
+      }
+      setStatus({})
+      setReview(true)
+      return
+    }
+    const signature = `${target}:${amount}:${source}`
+    if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() }
+    setStatus({ busy: true })
+    try {
+      const item = await api(`/${kind}/`, { method: 'POST', data: { target, amount, source_wallet: source, request_key: attempt.current.key } })
+      navigate(historyPath, { state: { reference: item.reference } })
+    } catch (error) {
+      setStatus({ error })
+    }
+  }
+  return <>
+    <div className="flex justify-end">
+      <Link to={historyPath} className={pill}>{t(historyLabel)}</Link>
+    </div>
+    <Feedback error={error} loading={!options}>
+      {options?.length ? <div className="mt-7 flex flex-wrap justify-center gap-5">
+        {options.map(option => <OperationOption key={option.id} option={option} kind={kind} action={action}
+          active={selected?.id === option.id} busy={status.busy} onSelect={select} />)}
+      </div> : <p className="mt-6 rounded-xl bg-white p-5">{t('No active simulation options are available.')}</p>}
+      {isDeposit && selected && <DepositAmountDialog option={selected} dismiss={() => setTarget('')} next={value => {
+        setTarget('')
+        navigate('/deposit/confirm', { state: { target: selected.id, amount: value, requestKey: crypto.randomUUID() } })
+      }} />}
+      {!isDeposit && selected && <OperationDialog key={selected.id} title={selected.name}
+        close={() => { if (!status.busy) setTarget('') }}>
+        <form onSubmit={submit} className="grid gap-4 px-5 py-6">
+        {review ? <dl className="grid gap-3 rounded-xl bg-paper p-4">
+          <div className="flex flex-wrap justify-between gap-2"><dt>{t('Source wallet')}</dt><dd className="font-bold">{t(wallets[source][0])}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2"><dt>{t('Amount (simulated USDT)')}</dt><dd className="font-bold">{formatAmount(amount)} USDT</dd></div>
+          {selected.fee != null && <div className="flex flex-wrap justify-between gap-2"><dt>{t('Simulated fee')}</dt><dd className="font-bold">{formatAmount(selected.fee)} USDT</dd></div>}
+        </dl> : <>
+        <label className="grid gap-2">{t('Source wallet')}
+            <select className={field} value={source} onChange={event => setSource(event.target.value)}>
+              {(kind === 'investments' ? ['deposit', 'bonus'] : ['deposit', 'interest', 'referral']).map(key => (
+                <option key={key} value={key}>{t(wallets[key][0])}</option>
+              ))}
+            </select>
+        </label>
+        <Feedback error={balanceError} loading={!balances}>
+          {balances && <p>{t('Available Balance')} <strong>{formatAmount(balances[wallets[source][1]])} USDT</strong></p>}
+        </Feedback>
+        {selected.fee != null && <p>{t('Simulated fee')} {formatAmount(selected.fee)} USDT</p>}
+        {kind === 'investments' && <p>{t('Simulated investment range')} {formatAmount(selected.minimum)}–{formatAmount(selected.maximum)} USDT</p>}
+        <label className="grid gap-2">{t('Amount (simulated USDT)')}
+          <input name="amount" className={field} inputMode="decimal" pattern="[0-9]{1,12}([.][0-9]{1,6})?" required value={amount} onChange={event => setAmount(event.target.value)} />
+        </label>
+        </>}
+        <div className="flex flex-wrap justify-end gap-3">
+          {review && <button type="button" className={field} disabled={status.busy} onClick={() => { setStatus({}); setReview(false) }}>{t('Edit')}</button>}
+          <button className={pill} type="submit" disabled={status.busy}>{t(status.busy ? 'Submitting…' : review ? 'Confirm simulated request' : 'Next')}</button>
+        </div>
+        {status.error && <p role="alert">{status.error.message}</p>}
+      </form></OperationDialog>}
+    </Feedback>
+  </>
+}
+
+export function TransferBalance() {
+  const { t } = usePortalText()
+  const [amount, setAmount] = useState('')
+  const [version, setVersion] = useState(0)
+  const [status, setStatus] = useState({})
+  const attempt = useRef(null)
+  const { data: balances, error } = useData('/dashboard/', version)
+
+  async function submit(event) {
+    event.preventDefault()
+    if (attempt.current?.amount !== amount) attempt.current = { amount, key: crypto.randomUUID() }
+    setStatus({ busy: true })
+    try {
+      const item = await api('/account/transfer/', { method: 'POST', data: { amount, request_key: attempt.current.key } })
+      attempt.current = null
+      setAmount('')
+      setStatus({ message: `Transferred ${formatAmount(item.amount)} simulated USDT. Reference ${item.reference}.` })
+      setVersion(value => value + 1)
+    } catch (error) {
+      setStatus({ error })
+    }
+  }
+
+  return <>
+    <form onSubmit={submit} className={`${card} mt-6 grid max-w-xl gap-4 p-6`}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-2">{t('From')}<input className={field} value={t('Interest Wallet')} readOnly /></label>
+        <label className="grid gap-2">{t('To')}<input className={field} value={t('Deposit Wallet')} readOnly /></label>
+      </div>
+      <p>{t('Simulated fee')} <strong>0 USDT</strong></p>
+      <Feedback error={error} loading={!balances}>
+        {balances && <p>{t('Available interest')} {formatAmount(balances.interest_balance)} USDT</p>}
+      </Feedback>
+      <label className="grid gap-2">{t('Amount (simulated USDT)')}
+        <input className={field} inputMode="decimal" pattern="[0-9]+([.][0-9]{1,6})?" required value={amount} onChange={event => setAmount(event.target.value)} />
+      </label>
+      <button type="submit" className={pill} disabled={status.busy || !balances}>{t('Transfer')}</button>
+      {status.error && <p role="alert">{status.error.message}</p>}
+      {status.message && <p role="status" className="break-words">{status.message}</p>}
+    </form>
+    <h2 className="mt-8 text-2xl">{t('Transfer history')}</h2>
+    <RecordHistory key={version} path="/transactions/interest/?type=wallet_transfer" version={version} columns={['reference', 'date', 'amount', 'description', 'status']} />
+  </>
+}
+
+export function Transactions({ wallet = 'deposit' }) {
+  const { t } = usePortalText()
+  const [ordering, setOrdering] = useState('-date')
+  const [type, setType] = useState('')
+  const path = `/transactions/${wallet}/?${new URLSearchParams({ ordering, type })}`
+  return <>
+    <div className="mt-6 flex flex-wrap gap-4">
+      <NavLink to="/transactions" end className={({ isActive }) => isActive ? pill : field}>{t('Deposit Wallet')}</NavLink>
+      <NavLink to="/transactions/interest" className={({ isActive }) => isActive ? pill : field}>{t('Interest Wallet')}</NavLink>
+      <select aria-label="Sort order" className={field} value={ordering} onChange={event => setOrdering(event.target.value)}>
+        <option value="-date">{t('Newest first')}</option><option value="date">{t('Oldest first')}</option>
+        <option value="-amount">{t('Highest amount')}</option><option value="amount">{t('Lowest amount')}</option>
+      </select>
+      <input aria-label={t('Filter by type')} className={field} placeholder={t('Filter by type')} value={type} onChange={event => setType(event.target.value)} />
+    </div>
+    <RecordHistory key={path} path={path} columns={['date', 'reference', 'description', 'amount', 'post_balance']} />
+  </>
+}
+
+function ReferralLink() {
+  const { t } = usePortalText()
+  const { data, error } = useData('/referrals/')
+  const [copyStatus, setCopyStatus] = useState('')
+  const referralUrl = data ? new URL(data.link, window.location.origin).href : ''
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(referralUrl)
+      setCopyStatus('Referral link copied.')
+    } catch {
+      setCopyStatus('Copy is unavailable. Select the link to copy it manually.')
+    }
+  }
+
+  return <Feedback error={error} loading={!data}>
+    {data && <div className="mt-4 rounded-2xl border border-ink/10 bg-white p-4 shadow-sm sm:p-5">
+      <label className="block font-bold" htmlFor="referral-link">{t('Your referral link')}</label>
+      <div className="mt-2 flex">
+        <input id="referral-link" className={`${field} min-w-0 flex-1 rounded-r-none bg-paper`} value={referralUrl} readOnly onFocus={event => event.target.select()} />
+        <button type="button" className="rounded-r-lg bg-forest px-5 py-3 text-sm font-bold text-white hover:bg-forest-dark" onClick={copyLink}>{t('Copy')}</button>
+      </div>
+      {copyStatus && <p role="status" className="mt-2">{t(copyStatus)}</p>}
+    </div>}
+  </Feedback>
+}
+
+export function Referrals({ commissions = false }) {
+  const { t } = usePortalText()
+  const [kind, setKind] = useState('deposit')
+  return <>
+    <ReferralLink />
+    {commissions ? <>
+      <div role="group" aria-label="Commission types" className="mt-6 flex flex-wrap gap-3">
+        {referralKinds.map(([value, label]) => <button key={value} type="button" aria-pressed={kind === value}
+          onClick={() => setKind(value)} className={kind === value ? pill : field}>{t(label)}</button>)}
+      </div>
+      <RecordHistory key={kind} path={`/referrals/commissions/?kind=${kind}`} columns={['date', 'source', 'level', 'percent', 'amount', 'type']} />
+    </> : <div className="mt-8"><RecordHistory path="/referrals/users/" columns={['name', 'date']} /></div>}
+  </>
+}
+
+export function Account({ passwordOnly = false }) {
+  const { t } = usePortalText()
+  const user = useOutletContext()
+  const navigate = useNavigate()
+  const [status, setStatus] = useState({})
+  async function submit(event, path, method, exit = false) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = Object.fromEntries(new FormData(form))
+    if (path === '/account/password/' && data.password !== data.confirm_password) {
+      setStatus({ error: new Error(t('Passwords do not match.')) })
+      return
+    }
+    setStatus({ busy: true })
+    try {
+      await api(path, { method, data })
+      if (exit) navigate('/login', { replace: true })
+      else setStatus({ message: 'Profile saved.' })
+    } catch (error) {
+      setStatus({ error })
+    }
+  }
+  return <>
+    <div className="mt-6 grid max-w-2xl gap-6">
+      {!passwordOnly && <form className={`${card} grid gap-4 p-6`} onSubmit={event => submit(event, '/account/', 'PATCH')}>
+        <h2 className="text-xl">{t('Profile Settings')}</h2>
+        <p>{user.username}</p>
+        <label className="grid gap-2">{t('First name')}<input className={field} name="first_name" defaultValue={user.first_name} /></label>
+        <label className="grid gap-2">{t('Last name')}<input className={field} name="last_name" defaultValue={user.last_name} /></label>
+        <label className="grid gap-2">{t('Email')}<input className={field} name="email" type="email" required defaultValue={user.email} /></label>
+        <button className={pill} disabled={status.busy}>{t('Save profile')}</button>
+      </form>}
+      {passwordOnly && <form className={`${card} grid content-start gap-4 p-6`} onSubmit={event => submit(event, '/account/password/', 'POST', true)}>
+        <h2 className="text-xl">{t('Change password')}</h2>
+        <label className="grid gap-2">{t('Current password')}<input className={field} name="current_password" type="password" autoComplete="current-password" required /></label>
+        <label className="grid gap-2">{t('New password')}<input className={field} name="password" type="password" autoComplete="new-password" required /></label>
+        <label className="grid gap-2">{t('Confirm new password')}<input className={field} name="confirm_password" type="password" autoComplete="new-password" required /></label>
+        <button className={pill} disabled={status.busy}>{t('Change password')}</button>
+      </form>}
+    </div>
+    {!passwordOnly && <form className="mt-6" onSubmit={event => submit(event, '/auth/logout/', 'POST', true)}>
+      <button className={pill} disabled={status.busy}>{t('Logout')}</button>
+    </form>}
+    {status.error && <p role="alert" className="mt-4">{status.error.message}</p>}
+    {status.message && <p role="status" className="mt-4">{status.message}</p>}
+  </>
+}

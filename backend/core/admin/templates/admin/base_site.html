@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} · {% endif %}{{ title }} · BridgeFunds Staff{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    html[data-theme="light"], :root {
+      --primary: #163D35;
+      --secondary: #0F2C26;
+      --accent: #F3F1E9;
+      --body-fg: #252B27;
+      --body-bg: #F3F1E9;
+      --body-quiet-color: #43524A;
+      --body-loud-color: #0F2C26;
+      --darkened-bg: #DCE7D8;
+      --selected-bg: #DCE7D8;
+      --link-fg: #163D35;
+      --link-hover-color: #0F2C26;
+    }
+    #header { border-bottom: 3px solid #B5A47D; }
+    #site-name a { color: #F3F1E9; font-weight: 800; letter-spacing: -.03em; }
+    #site-name em { color: #B5A47D; }
+    .staff-navigation { display: flex; flex-wrap: wrap; gap: .75rem; padding: .6rem 0; }
+    #header .staff-navigation a { color: #F3F1E9; text-decoration: underline; text-underline-offset: .2em; }
+  </style>
+{% endblock %}
+
+{% block branding %}
+  <div id="site-name"><a href="{% url 'staff_workspace' %}">Bridge<em>Funds</em></a></div>
+  {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block nav-global %}
+  {% if has_permission %}
+    <nav class="staff-navigation" aria-label="Staff navigation">
+      <a href="{% url 'staff_workspace' %}">React staff workspace</a>
+      <a href="{% url 'admin:index' %}">Management</a>
+    </nav>
+  {% endif %}
+{% endblock %}

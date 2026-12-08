@@ -1,0 +1,25 @@
+{% extends "bridgefunds_admin/base.html" %}
+{% block content %}
+  <h1>Staff operations</h1>
+  <div class="cards">
+    {% for section in sections %}
+      <section class="panel">
+        <h2><a href="{% url 'staff_queue' section.key %}">{{ section.title }}</a></h2>
+        {% if section.count != None %}<p>{{ section.count }} pending</p>{% endif %}
+      </section>
+    {% endfor %}
+  </div>
+  <h2>Management</h2>
+  <div class="cards">
+    {% for app in apps %}
+      <section class="panel">
+        <h3>{{ app.name }}</h3>
+        <ul>
+          {% for model in app.models %}
+            <li>{% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% elif model.add_url %}<a href="{{ model.add_url }}">Add {{ model.name }}</a>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% empty %}<p>No management permissions assigned.</p>{% endfor %}
+  </div>
+{% endblock %}
