@@ -180,7 +180,7 @@ export default function Home() {
               className="block h-auto w-full rounded-lg" />
             <figcaption className="mt-3">
               <strong className="block text-ink">Alexander Leo</strong>
-              <span className="text-sm">CEO · Fictional profile</span>
+              <span className="text-sm">CEO</span>
             </figcaption>
           </figure>
         </div>

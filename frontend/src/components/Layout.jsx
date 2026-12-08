@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import Brand from './Brand'
+import { PortalChat } from './PortalChrome'
 import { footerLinks, nav, site } from '../data/site'
 
 const linkClass = ({ isActive }) => `block py-3 xl:py-0 ${isActive ? 'text-gold' : 'hover:text-white'}`
@@ -18,7 +19,8 @@ function Dropdown({ label, items }) {
       <div className={`mb-2 ml-1 border-l border-white/15 pl-4 xl:m-0 xl:border-0 xl:absolute xl:z-30 ${label === 'Account' ? 'xl:right-0' : 'xl:left-0'} xl:top-full xl:hidden xl:pl-0 xl:pt-3 xl:group-focus-within:block xl:group-hover:block`}>
         <div className="flex flex-col text-[15px] xl:w-72 xl:bg-forest xl:py-2 xl:text-[17px] xl:shadow-lg">
           {items.map(([name, to]) => (
-            <NavLink key={to} to={to} className={(state) => `${linkClass(state)} xl:px-4 xl:py-2`}>{name}</NavLink>
+            to ? <NavLink key={to} to={to} className={(state) => `${linkClass(state)} xl:px-4 xl:py-2`}>{name}</NavLink>
+              : <span key={name} aria-disabled="true" className="block py-3 text-white/60 xl:px-4 xl:py-2">{name}</span>
           ))}
         </div>
       </div>
@@ -77,7 +79,10 @@ export default function Layout() {
           <div>
             <h3 className="mb-5 text-lg text-ink">Quick Links</h3>
             <div className="space-y-2">
-              {footerLinks.map(([label, to]) => <Link key={to} to={to} className="block text-brand hover:underline">{label}</Link>)}
+              {footerLinks.map(([label, to]) => (
+                to ? <Link key={to} to={to} className="block text-brand hover:underline">{label}</Link>
+                  : <span key={label} aria-disabled="true" className="block text-ink/65">{label}</span>
+              ))}
             </div>
           </div>
           <div>
@@ -88,6 +93,7 @@ export default function Layout() {
         </div>
         <p className="border-t border-ink/10 py-6 text-center text-sm">Copyright © {new Date().getFullYear()} {site.name} · <Link to="/photo-credits" className="underline">Photo credits</Link></p>
       </footer>
+      <PortalChat publicPage />
     </>
   )
 }

@@ -330,10 +330,9 @@ export function PortalBanner() {
 
 const chatPath = '/account/support/chat/'
 const chatKey = smartsuppWidgetKey(import.meta.env.VITE_SMARTSUPP_CHAT_URL)
-const welcomeKey = 'hazemobile-chat-welcome-seen'
-
-export function PortalChat() {
+export function PortalChat({ publicPage = false }) {
   const { t } = usePortalText()
+  const welcomeKey = publicPage ? 'bridgefunds-public-chat-welcome-seen' : 'hazemobile-chat-welcome-seen'
   const [stage, setStage] = useState(() => {
     try {
       return window.sessionStorage.getItem(welcomeKey) ? null : 'welcome'
@@ -342,7 +341,7 @@ export function PortalChat() {
     }
   })
   const [providerUnavailable, setProviderUnavailable] = useState(false)
-  const open = stage === 'conversation'
+  const open = !publicPage && stage === 'conversation'
   const [ticket, setTicket] = useState(null)
   const [status, setStatus] = useState({})
   const sending = useRef(false)
@@ -358,7 +357,7 @@ export function PortalChat() {
       unsubscribe()
       hideSmartsupp()
     }
-  }, [])
+  }, [welcomeKey])
   useEffect(() => {
     if (open && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight
   }, [open, ticket?.reference, replyCount])
@@ -388,7 +387,7 @@ export function PortalChat() {
   async function startChat() {
     setProviderUnavailable(false)
     if (!chatKey) {
-      setStage('conversation')
+      setStage(publicPage ? 'sign-in' : 'conversation')
       return
     }
     const request = ++launch.current
@@ -402,7 +401,7 @@ export function PortalChat() {
     } catch {
       if (request !== launch.current) return
       setProviderUnavailable(true)
-      setStage('conversation')
+      setStage(publicPage ? 'sign-in' : 'conversation')
     }
   }
 
@@ -440,6 +439,15 @@ export function PortalChat() {
       <button type="button" className={`${pill} mt-4 w-full`} disabled={stage === 'connecting'} onClick={startChat}>
         {t(stage === 'connecting' ? 'Connecting to support…' : 'Let’s chat')}
       </button>
+    </section>}
+    {stage === 'sign-in' && <section id="portal-chat" aria-labelledby="portal-chat-title" className="w-80 max-w-full rounded-2xl border border-ink/15 bg-white p-4 shadow-xl">
+      <header className="flex items-center gap-3">
+        <BrandMark />
+        <h2 id="portal-chat-title" className="flex-1 text-base text-forest">Support chat</h2>
+        <button type="button" aria-label="Close" onClick={dismiss} className="rounded px-2 text-xl hover:bg-sage">×</button>
+      </header>
+      <p className="mt-3 text-sm">Sign in to send a message through BridgeFunds support.</p>
+      <Link to="/login?return=contact" className={`${pill} mt-4 w-full text-center`}>Sign in for support</Link>
     </section>}
     {open && <section id="portal-chat" aria-labelledby="portal-chat-title" className="flex max-h-[calc(100dvh-5rem)] w-88 max-w-full flex-col overflow-hidden rounded-2xl border border-ink/15 bg-white shadow-xl">
       <header className="flex items-center justify-between gap-3 bg-forest px-4 py-3 text-white">

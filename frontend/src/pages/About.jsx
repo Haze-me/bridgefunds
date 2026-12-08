@@ -1,5 +1,5 @@
 import PublicImage from '../components/PublicImage'
-import { Button, Eyebrow, card, photo, tile, wrap } from '../components/ui'
+import { Button, Eyebrow, card, photo, wrap } from '../components/ui'
 
 const strengths = [
   ['Independent thinking', 'Compare different portfolio choices and explain what drives the outcome.'],
@@ -23,7 +23,9 @@ export default function About() {
       <section className={`${wrap} grid items-center gap-10 py-12 md:grid-cols-2 md:gap-16 md:py-20`}>
         <div className="relative">
           <div className="absolute -bottom-4 -right-4 hidden h-full w-full rounded-2xl bg-sage md:block" aria-hidden="true" />
-          <PublicImage name="classroom" className={`relative aspect-[4/5] ${photo}`} />
+          <PublicImage src={`${import.meta.env.BASE_URL}images/about-speaker.jpg`}
+            alt="A speaker addressing an audience from a podium"
+            className={`relative aspect-[4/5] object-top ${photo}`} />
         </div>
         <div>
           <Eyebrow>Who we are</Eyebrow>
@@ -51,25 +53,29 @@ export default function About() {
         </div>
       </section>
 
-      <section className={`${wrap} grid items-center gap-10 py-12 md:grid-cols-5 md:gap-14 md:py-20`}>
-        <div className="md:col-span-2">
-          <Eyebrow>What we stand for</Eyebrow>
-          <h2 className="text-4xl text-ink md:text-5xl">Why simulation matters</h2>
-          <p className="mt-5">A simulation gives you room to make mistakes without putting real money at risk.</p>
+      <section className={`${wrap} grid items-center gap-7 py-12 md:grid-cols-[1fr_1.1fr_1fr] md:py-20`}>
+        <div>
+          <h2 className="text-3xl text-ink md:text-4xl">What We Believe</h2>
+          <p className="mt-4">Everyone should have a chance to learn how investing works. A practice environment gives learners time to ask questions, compare strategies, and see what happens when they change a decision.</p>
         </div>
-        <blockquote className="rounded-3xl bg-gradient-to-br from-forest-dark to-forest p-8 text-white shadow-xl md:col-span-3 md:p-12">
-          <span className="font-display text-7xl leading-none text-gold" aria-hidden="true">“</span>
-          <p className="font-display text-2xl leading-snug md:text-3xl">Write down what you expect before running a scenario. Then compare your expectation with the result.</p>
-          <footer className="mt-6 font-bold text-sage">BridgeFunds practice prompt</footer>
+        <PublicImage src={`${import.meta.env.BASE_URL}images/about-beliefs.jpg`}
+          alt="A smiling woman in a navy blazer"
+          className="mx-auto aspect-[2/3] max-w-[18rem] rounded-xl" />
+        <blockquote className="text-ink">
+          <span className="font-display text-5xl leading-none text-forest" aria-hidden="true">“</span>
+          <p className="text-lg leading-relaxed">Write down what you expect before running a scenario. Then compare your expectation with the result.</p>
+          <footer className="mt-4 text-sm font-bold text-forest">BridgeFunds practice prompt</footer>
         </blockquote>
       </section>
 
-      <section className={`${wrap} grid gap-6 pb-12 md:grid-cols-2 md:gap-8 md:pb-20`}>
-        {[['🎯', 'Vision', 'Make the basics of portfolio decisions easier to understand.'], ['🧭', 'Mission', 'Help people explore allocation, risk, and outcomes using fictional scenarios.']].map(([icon, name, text]) => (
-          <div key={name} className={`${card} p-8 md:p-10`}>
-            <span className={`${tile} mb-5 h-14 w-14 text-2xl`} aria-hidden="true">{icon}</span>
-            <h2 className="text-3xl text-ink md:text-4xl">{name}</h2>
-            <p className="mt-4">{text}</p>
+      <section aria-label="Our vision and mission" className="mx-auto max-w-3xl px-5 pb-12 md:pb-20">
+        {[
+          ['Our Vision', 'We want investment education to feel accessible to people of all experience levels. We envision a place where learners can take their time, question their assumptions, and build confidence in how they evaluate investment choices.'],
+          ['Our Mission', 'We help people learn by practising with simulated USDT. Through guided scenarios, learners can compare allocations, understand risk and fees, and trace how their decisions affect a hypothetical portfolio without putting real money at risk.'],
+        ].map(([name, text]) => (
+          <div key={name} className="grid gap-3 border-b border-forest/40 py-7 sm:grid-cols-[9rem_1fr] sm:gap-6 sm:py-9">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-forest">{name}</h2>
+            <p className="text-lg leading-relaxed text-ink md:text-xl">{text}</p>
           </div>
         ))}
       </section>
@@ -89,22 +95,33 @@ export default function About() {
         </div>
       </section>
 
-      <section className={`${wrap} grid items-center gap-10 pb-12 md:grid-cols-2 md:gap-16 md:pb-20`}>
-        <div>
-          <Eyebrow>For everyone</Eyebrow>
-          <h2 className="text-4xl text-ink">Choose a starting point that suits you</h2>
-          <p className="mt-5">Start with a single position or compare a portfolio with several holdings.</p>
+      <section className="bg-sage/35 px-5 py-14 md:py-20">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-center text-sm font-bold uppercase tracking-widest text-forest">Financial education for every stage of life</h2>
+          <figure className="relative mt-7 grid items-end sm:mt-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <div aria-hidden="true" className="absolute inset-x-0 bottom-0 top-8 rounded-2xl border border-forest/40 bg-white" />
+            <img src={`${import.meta.env.BASE_URL}images/about-financial-education.jpg`}
+              alt="A woman wearing a burgundy blazer" width="411" height="617" loading="lazy"
+              className="relative mx-auto w-full max-w-56 rounded-xl sm:mb-px sm:ml-px" />
+            <div className="relative self-center p-7 sm:p-9 sm:pt-14">
+              <span className="text-5xl leading-none text-forest" aria-hidden="true">“</span>
+              <blockquote className="text-lg leading-relaxed text-ink">
+                <p>Planning for the future starts with understanding your choices. By comparing strategies and reviewing the results, you can build the confidence to ask better questions about investing.</p>
+              </blockquote>
+              <figcaption className="mt-4 text-sm font-bold text-forest">BridgeFunds education team</figcaption>
+            </div>
+          </figure>
         </div>
-        <PublicImage name="books" className={`aspect-[4/3] ${photo}`} />
       </section>
 
-      <section className={`${wrap} grid items-center gap-10 pb-14 md:grid-cols-2 md:gap-16 md:pb-24`}>
-        <PublicImage name="study" className={`aspect-[4/3] ${photo}`} />
-        <div>
-          <Eyebrow>For beginners</Eyebrow>
-          <h2 className="text-4xl text-ink">Start with one simple scenario</h2>
-          <p className="my-5">Choose a hypothetical objective and follow how the simulated portfolio changes.</p>
-          <Button to="/plan">Preview simulation plans</Button>
+      <section className="relative isolate overflow-hidden bg-forest-dark text-center text-white">
+        <img src={`${import.meta.env.BASE_URL}images/about-family-learning.webp`} alt="" loading="lazy"
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]" />
+        <div className="absolute inset-0 -z-10 bg-forest-dark/60" aria-hidden="true" />
+        <div className="mx-auto max-w-2xl px-5 py-16 md:py-24">
+          <h2 className="text-3xl md:text-5xl">Help the next generation learn about money</h2>
+          <p className="mx-auto my-5 max-w-xl">Parents and guardians can explore simple investment concepts with their children using fictional examples and simulated USDT.</p>
+          <Button to="/how-to-enroll">Explore family learning</Button>
         </div>
       </section>
     </>

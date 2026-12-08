@@ -11,8 +11,8 @@ export const nav = [
   ['Plans', '/plan'],
   ['Insights', [
     ['Insights', '/program'],
-    ['Certificate of Operation', '/certificate-of-operation'],
-    ['Certificate Of License', '/certificate-of-license'],
+    ['Certificate of Operation', null],
+    ['Certificate Of License', null],
     ['Important Disclosure', '/important-disclosure'],
   ]],
   ['Trading Programme', '/admission'],
@@ -29,6 +29,6 @@ export const nav = [
 
 export const footerLinks = [
   ...nav.flatMap(([label, to]) => (Array.isArray(to) ? to : [[label, to]]))
-    .filter(([, path], index, links) => links.findIndex(([, url]) => url === path) === index),
+    .filter(([, path], index, links) => !path || links.findIndex(([, url]) => url === path) === index),
   ['Simulation Guide', '/how-to-enroll'],
 ]

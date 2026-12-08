@@ -1,83 +1,90 @@
-import PublicImage from '../components/PublicImage'
-import { Link } from 'react-router-dom'
-import { Button, Eyebrow, card, photo, tile, wrap } from '../components/ui'
+import { Button, Eyebrow, wrap } from '../components/ui'
 
+const images = `${import.meta.env.BASE_URL}images/`
 const benefits = [
-  ['★', 'Compare approaches', 'Discuss how each participant allocated their hypothetical portfolio.'],
-  ['👤', 'Use a shared example', 'Start with one fictional scenario so the group can compare decisions under the same conditions.'],
-  ['✉', 'Review outcomes together', 'Discuss which assumptions affected the simulated result.'],
+  ['↔', 'Compare approaches', 'Discuss how each participant allocated their hypothetical portfolio.'],
+  ['◎', 'Use a shared example', 'Start with one fictional scenario so the group can compare decisions under the same conditions.'],
+  ['✓', 'Review outcomes together', 'Identify the assumptions that had the biggest effect on each simulated result.'],
 ]
+
 const rows = [
-  ['study', 'Individual accounts', 'Each participant can practise from their own BridgeFunds account and view their own simulated balances.'],
-  ['coding', 'Account protection', 'Optional two-factor authentication is available under Account settings.'],
-  ['classroom', 'Get help', 'Signed-in users can use support chat or open a support ticket.'],
-  ['books', 'Fictional data only', 'Keep real payment information, wallet addresses, and personal documents out of exercises and uploads.'],
+  {
+    title: 'Account Security at BridgeFunds',
+    description: 'Each participant uses their own BridgeFunds account, with separate sign-in details and simulated balances.',
+    image: 'business-office.webp',
+    alt: 'A person working on a laptop in an office',
+  },
+  {
+    title: 'Two-Factor Authentication',
+    description: 'Enable two-factor authentication under Account settings to require a verification code at sign-in. Keep your recovery codes somewhere safe.',
+    image: 'topic-trading.webp',
+    alt: 'A person reviewing charts on a tablet',
+  },
+  {
+    title: 'Support Team',
+    description: 'Signed-in users can open a support ticket or use the portal chat for help with their account or a practice exercise.',
+    image: 'business-support.jpg',
+    alt: 'People wearing headsets at their desks',
+    action: { to: '/contact', label: 'Contact Support' },
+  },
+  {
+    title: 'Security & Protection',
+    description: 'Use fictional information in your exercises and uploads. Keep real payment details, wallet addresses, and personal documents out of the simulation.',
+    image: 'business-protection.jpg',
+    alt: 'A shield inside a safe in front of market chart graphics',
+    action: { to: '/important-disclosure', label: 'Read the Disclosure' },
+  },
 ]
 
 export default function BusinessAccount() {
   return (
     <>
-      <section className="relative overflow-hidden bg-forest text-white">
-        <PublicImage name="Page banner" decorative className="absolute inset-0 h-full opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-r from-forest-dark/90 to-forest-dark/40" />
-        <div className={`${wrap} relative py-20 md:py-32`}>
-          <p className="mb-4 text-sm font-bold uppercase tracking-widest text-gold">Group learning</p>
-          <h1 className="max-w-3xl text-4xl leading-tight md:text-6xl">Practise investment concepts together</h1>
-          <div className="mt-10 flex flex-wrap gap-4">
-            <Link to="/register" className="rounded-full bg-gold px-9 py-3 font-bold text-ink transition hover:bg-white hover:text-ink">Create an account</Link>
-            <Link to="/contact" className="rounded-full border-2 border-white px-9 py-3 font-bold text-white transition hover:bg-white hover:text-ink">Talk to us</Link>
-          </div>
-        </div>
-      </section>
+      <section className="bg-sage/35">
+        <div className={`${wrap} py-12 md:py-16`}>
+          <header className="mx-auto mb-6 max-w-3xl md:mb-8">
+            <Eyebrow>Business Account</Eyebrow>
+            <h1 className="text-4xl leading-tight text-forest md:text-5xl">Build Your Team’s Investing Skills with BridgeFunds</h1>
+          </header>
+          <img src={`${images}business-meeting.jpg`} alt="A presenter giving a strategy update to a team"
+            width="1024" height="1024" className="mx-auto aspect-[16/9] w-full max-w-3xl rounded-2xl object-cover object-[center_35%]" />
 
-      <section className={`${wrap} grid items-center gap-10 py-14 md:grid-cols-2 md:gap-14 md:py-20`}>
-        <div>
-          <Eyebrow>Group exercises</Eyebrow>
-          <h2 className="text-4xl text-ink md:text-5xl">Compare investment decisions as a group</h2>
-          <p className="my-6">Use the same simulated scenario to discuss how different allocations affect the outcome.</p>
-          <Button>Create an account</Button>
-        </div>
-        <div className="space-y-4">
-          {benefits.map(([icon, name, text]) => (
-            <article key={name} className={`${card} flex items-center gap-5 p-6`}>
-              <span className={`${tile} h-14 w-14 text-2xl`} aria-hidden="true">{icon}</span>
-              <div><h3 className="text-xl text-ink">{name}</h3><p className="mt-1 text-base">{text}</p></div>
-            </article>
-          ))}
+          <div className="mx-auto mt-12 grid max-w-3xl gap-8 md:mt-16 md:grid-cols-2">
+            <div>
+              <Eyebrow>Why practise together</Eyebrow>
+              <h2 className="text-3xl text-forest md:text-4xl">See what your team can learn from one scenario</h2>
+              <p className="my-4 leading-relaxed">Compare different decisions side by side using simulated USDT. Each team member can practise in their own account, then discuss their approach with the group.</p>
+              <Button>Create an Account</Button>
+            </div>
+            <ul className="space-y-3">
+              {benefits.map(([icon, name, text]) => (
+                <li key={name} className="flex items-start gap-3 rounded-xl border border-forest/10 bg-white p-4">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-forest font-bold text-white" aria-hidden="true">{icon}</span>
+                  <div>
+                    <h3 className="text-base text-forest">{name}</h3>
+                    <p className="mt-1 text-sm leading-relaxed">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
       <div className="bg-white">
-        <div className={`${wrap} py-14 md:py-20`}>
-          <div className="text-center">
-            <Eyebrow>How groups can practise</Eyebrow>
-            <h2 className="mx-auto max-w-xl text-3xl text-ink md:text-4xl">Keep the exercise focused on learning</h2>
-          </div>
-          <div className="mt-12 space-y-14 md:space-y-20">
-            {rows.map(([image, name, text], n) => (
-              <section key={name} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
-                <div className={n % 2 ? 'md:order-2' : ''}>
-                  <span className="font-display text-5xl font-bold text-gold/70">{String(n + 1).padStart(2, '0')}</span>
-                  <h3 className="mt-2 text-3xl text-ink">{name}</h3>
-                  <p className="mt-4 text-base">{text}</p>
-                </div>
-                <PublicImage name={image} className={`aspect-[4/3] ${photo}`} />
-              </section>
-            ))}
-          </div>
+        <div className={`${wrap} divide-y divide-forest/15 pb-10`}>
+          {rows.map(({ title, description, image, alt, action }) => (
+            <section key={title} className="mx-auto grid max-w-3xl items-start gap-5 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)] md:gap-10 md:py-12">
+              <div>
+                <h2 className="text-2xl text-forest md:text-3xl">{title}</h2>
+                <p className="mt-3 leading-relaxed">{description}</p>
+                {action && <div className="mt-5"><Button to={action.to}>{action.label}</Button></div>}
+              </div>
+              <img src={`${images}${image}`} alt={alt} loading="lazy"
+                className="aspect-[3/2] w-full rounded-lg object-cover" />
+            </section>
+          ))}
         </div>
       </div>
-
-      <section className="bg-gradient-to-br from-forest to-forest-dark py-14 text-center text-white md:py-20">
-        <div className={wrap}>
-          <h2 className="mx-auto max-w-xl text-3xl md:text-4xl">Ready to learn together?</h2>
-          <p className="mx-auto mt-4 max-w-lg text-white/75">Use individual simulation accounts and discuss your results together.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link to="/register" className="rounded-full bg-white px-9 py-3 font-bold text-ink transition hover:bg-sage hover:text-ink">Create an account</Link>
-            <Link to="/contact" className="rounded-full border-2 border-white px-9 py-3 font-bold text-white transition hover:bg-white hover:text-ink">Contact us</Link>
-          </div>
-        </div>
-      </section>
     </>
   )
 }

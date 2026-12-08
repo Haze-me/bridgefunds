@@ -1,78 +1,69 @@
-import PublicImage from '../components/PublicImage'
-import { Link } from 'react-router-dom'
-import { Eyebrow, card, photo, tile, wrap } from '../components/ui'
+import { Button, Eyebrow, wrap } from '../components/ui'
 
+const images = `${import.meta.env.BASE_URL}images/`
 const features = [
-  ['📦', 'Learn Along', 'Start from a hypothetical portfolio, then make one change at a time.'],
-  ['💻', 'Repeatable Scenarios', 'Change one assumption and run the exercise again to compare outcomes.'],
-  ['🎵', 'Transaction Review', 'Trace how simulated transactions affected the portfolio and wallet balances.'],
+  ['↔', 'Copy Trading Concepts', 'Start with a hypothetical portfolio and explore how following a strategy changes your exposure.'],
+  ['≋', 'Repeatable Scenarios', 'Change one assumption at a time and compare the outcomes under the same conditions.'],
+  ['◇', 'Risk Management', 'Review concentration, potential losses, and the trade-offs behind a simulated decision.'],
 ]
-const scenarios = [['Portfolio Allocation', 'Compare holdings and weights'], ['Market Conditions', 'Test a change in assumptions'], ['Outcome Review', 'Trace the simulated result']]
+const leadership = [
+  ['Alexander Leo', 'CEO', 'alexander-leo.jpg'],
+  ['Sarah Harris', 'CFO', 'sarah-harris.jpg'],
+  ['Ryan Smith', 'CTO', 'ryan-smith.jpg'],
+]
 
 export default function LearnAlong() {
   return (
     <>
-      <section className="relative overflow-hidden bg-forest text-white">
-        <PublicImage name="Page banner" decorative className="absolute inset-0 h-full opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-r from-forest-dark/90 to-forest-dark/40" />
-        <div className={`${wrap} relative py-20 md:py-32`}>
-          <p className="mb-4 text-sm font-bold uppercase tracking-widest text-gold">Scenario walkthrough</p>
-          <h1 className="max-w-3xl text-4xl leading-tight md:text-6xl">Follow a hypothetical portfolio</h1>
-          <p className="mt-6 max-w-xl text-lg text-white/80">See how a simulated portfolio responds when you change its allocation or assumptions.</p>
-          <div className="mt-10 flex flex-wrap gap-4">
-            <Link to="/register" className="rounded-full bg-gold px-9 py-3 font-bold text-ink transition hover:bg-white hover:text-ink">Register</Link>
-            <Link to="/plan" className="rounded-full border-2 border-white px-9 py-3 font-bold text-white transition hover:bg-white hover:text-ink">View Plans</Link>
-          </div>
+      <section className="relative isolate overflow-hidden bg-forest-dark text-center text-white">
+        <img src={`${images}copy-trading-banner.webp`} alt="" width="1600" height="900"
+          className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-forest-dark/75" aria-hidden="true" />
+        <div className={`${wrap} py-16 md:py-24`}>
+          <p className="mb-3 text-sm font-bold uppercase tracking-widest text-sage">Copy Trading</p>
+          <h1 className="text-4xl md:text-6xl">About Us</h1>
+          <p className="mx-auto mb-6 mt-4 max-w-xl text-white/90">Explore how following a portfolio strategy can affect allocation and risk. Use fictional examples and simulated USDT to compare decisions.</p>
+          <Button to="/plan">Explore Plans</Button>
         </div>
-      </section>
-
-      <section className={`${wrap} grid items-center gap-10 py-14 md:grid-cols-2 md:gap-14 md:py-20`}>
-        <div>
-          <Eyebrow>Start with a baseline</Eyebrow>
-          <h2 className="text-4xl text-ink md:text-5xl">Build a comparison you can explain</h2>
-          <p className="mt-6">Write down the initial allocation and objective. Use the same starting point when comparing simulated outcomes.</p>
-        </div>
-        <PublicImage name="study" className={`aspect-[4/3] ${photo}`} />
       </section>
 
       <section className="bg-white">
-        <div className={`${wrap} py-14 md:py-20`}>
-          <div className="text-center">
-            <Eyebrow>How it works</Eyebrow>
-            <h2 className="mx-auto max-w-xl text-3xl text-ink md:text-4xl">Three steps for a repeatable exercise</h2>
+        <div className={`${wrap} py-12 md:py-16`}>
+          <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-10">
+            <h2 className="text-3xl text-forest md:text-4xl">Our Story</h2>
+            <p className="leading-relaxed">Following someone else’s portfolio can look simple. Understanding why it behaves the way it does takes practice. BridgeFunds gives learners a place to compare hypothetical strategies and review each decision using simulated USDT.</p>
+            <ul className="divide-y divide-forest/15 md:row-start-2">
+              {features.map(([icon, title, text]) => (
+                <li key={title} className="flex gap-3 py-4 first:pt-0">
+                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-forest font-bold text-white">{icon}</span>
+                  <div>
+                    <h3 className="text-base text-forest">{title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <img src={`${images}copy-trading-story.webp`} alt="A laptop displaying a market chart beside printed graphs"
+              width="1600" height="1067" loading="lazy" className="h-auto w-full rounded-xl md:row-start-2" />
           </div>
-          <div className="mt-12 grid gap-6 md:grid-cols-3 md:gap-8">
-            {features.map(([icon, name, text]) => (
-              <div key={name} className={`${card} bg-paper p-8 text-center`}>
-                <span className={`${tile} mx-auto mb-5 h-16 w-16 text-3xl`} aria-hidden="true">{icon}</span>
-                <h3 className="text-xl text-ink">{name}</h3>
-                <p className="mt-3 text-base">{text}</p>
-              </div>
+        </div>
+      </section>
+
+      <section className="border-t-8 border-forest bg-sage/40">
+        <div className={`${wrap} py-12 md:py-16`}>
+          <Eyebrow>Fictional profiles</Eyebrow>
+          <h2 className="max-w-md text-3xl text-forest md:text-4xl">Meet Our Leadership Team</h2>
+          <div className="mx-auto mt-7 grid max-w-4xl gap-5 sm:grid-cols-3">
+            {leadership.map(([name, role, image]) => (
+              <figure key={name} className="mx-auto w-full max-w-xs text-center">
+                <img src={`${images}${image}`} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-xl object-cover object-top" />
+                <figcaption className="mt-3">
+                  <strong className="block text-forest">{name}</strong>
+                  <span className="text-sm">{role}</span>
+                </figcaption>
+              </figure>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className={`${wrap} py-14 md:py-20`}>
-        <div className="text-center">
-          <Eyebrow>Practice topics</Eyebrow>
-          <h2 className="mx-auto max-w-xl text-4xl text-ink md:text-5xl">Three scenarios to explore</h2>
-        </div>
-        <div className="mx-auto mt-12 grid max-w-4xl gap-6 sm:grid-cols-3 md:gap-8">
-          {scenarios.map(([name, focus]) => (
-            <figure key={name} className={`${card} overflow-hidden text-center`}>
-              <PublicImage name="tutor" className="aspect-[4/5]" />
-              <figcaption className="py-5"><strong className="text-ink">{name}</strong><br />{focus}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-gradient-to-br from-forest to-forest-dark py-14 text-center text-white md:py-20">
-        <div className={wrap}>
-          <h2 className="mx-auto max-w-xl text-3xl md:text-4xl">Ready to compare two scenarios?</h2>
-          <p className="mx-auto mt-4 max-w-lg text-white/75">Create an account to explore simulated investments and review the activity in your portal.</p>
-          <Link to="/register" className="mt-8 inline-block rounded-full bg-white px-9 py-3 font-bold text-ink transition hover:bg-sage hover:text-ink">Register</Link>
         </div>
       </section>
     </>

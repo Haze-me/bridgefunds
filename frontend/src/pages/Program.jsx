@@ -1,17 +1,17 @@
 import PublicImage from '../components/PublicImage'
 import { Link } from 'react-router-dom'
-import { Button, Eyebrow, card, photo, tile, wrap } from '../components/ui'
+import { Button, Eyebrow, wrap } from '../components/ui'
 
 const points = [
-  ['🌱', 'Hands-on scenarios', 'Try an allocation and observe how a hypothetical portfolio responds.'],
-  ['🤝', 'Compare outcomes', 'Repeat a scenario with a different assumption and compare the results.'],
-  ['👁', 'Review your decisions', 'Use the dashboard and wallet history to trace what affected the outcome.'],
+  ['◇', 'Sustainable investing', 'Explore how environmental and social factors can inform research.'],
+  ['✓', 'Corporate sustainability', 'Consider how a company’s business practices can affect its long-term risks.'],
+  ['◎', 'Active ownership', 'Learn how shareholders can use voting and engagement to influence company decisions.'],
 ]
 const rows = [
-  ['coding', 'Asset allocation', 'See how each position changes the portfolio’s overall exposure.'],
-  ['study', 'Scenario comparison', 'Compare the same portfolio under different hypothetical conditions.'],
-  ['books', 'Tracking results', 'Compare the original allocation with its simulated results.'],
-  ['graduation', 'Simulation boundaries', 'The exercises use simulated USDT. No real funds are accepted or held.'],
+  ['program-stocks.jpg', 'A diversified mix of stocks and crypto', 'Explore how spreading exposure across different assets can change a portfolio’s risk. Diversification still leaves room for losses.', 'A stock market chart with a red downward trend', '/plan', 'Explore Plans'],
+  ['program-companies.jpg', 'Learn how funds invest in companies', 'See how a fund can hold shares in many companies and how those holdings shape its exposure.', 'An investing illustration with a globe and stacks of coins'],
+  ['program-compounding.jpg', 'Understand the power of compounding', 'Use hypothetical examples to see how time, rates, and reinvestment can affect an outcome.', 'An illustration of a compound interest calculator', '/plan', 'Explore Plans'],
+  ['business-protection.jpg', 'Security & Protection', 'Enable two-factor authentication to add a verification step at sign-in. All BridgeFunds balances use simulated USDT and have no cash value.', 'A shield inside a safe in front of market chart graphics', '/important-disclosure', 'Read the Disclosure'],
 ]
 
 export default function Program() {
@@ -32,50 +32,36 @@ export default function Program() {
 
       <section className={`${wrap} grid items-center gap-10 py-14 md:grid-cols-2 md:gap-14 md:py-20`}>
         <div>
-          <Eyebrow>The learning approach</Eyebrow>
-          <h2 className="text-4xl text-ink md:text-5xl">Learn by testing your assumptions</h2>
-          <p className="my-6">Study the relationship between objectives, risk, and simulated results.</p>
-          <Button>Register</Button>
+          <Eyebrow>The trading world</Eyebrow>
+          <h2 className="text-4xl text-forest">Build a more informed approach</h2>
+          <p className="my-5">Investment decisions start with understanding what you own, how companies operate, and where risk comes from. BridgeFunds gives you room to explore these ideas with simulated USDT.</p>
+          <Button to="/plan">Explore Plans</Button>
         </div>
         <div className="space-y-4">
           {points.map(([icon, name, text]) => (
-            <div key={name} className={`${card} flex items-center gap-5 p-6`}>
-              <span className={`${tile} h-16 w-16 text-3xl`} aria-hidden="true">{icon}</span>
-              <div><h3 className="text-xl text-ink">{name}</h3><p className="mt-1 text-base">{text}</p></div>
+            <div key={name} className="flex items-start gap-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-forest text-xl text-white" aria-hidden="true">{icon}</span>
+              <div><h3 className="text-lg text-forest">{name}</h3><p className="mt-1 text-sm">{text}</p></div>
             </div>
           ))}
         </div>
       </section>
 
-      <div className="bg-white">
-        <div className={`${wrap} py-14 md:py-20`}>
-          <div className="text-center">
-            <Eyebrow>What you will learn</Eyebrow>
-            <h2 className="mx-auto max-w-xl text-3xl text-ink md:text-4xl">What you can practise in the simulation</h2>
-          </div>
-          <div className="mt-12 space-y-14 md:space-y-20">
-            {rows.map(([image, name, text], n) => (
-              <section key={name} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
-                <div className={n % 2 ? 'md:order-2' : ''}>
-                  <span className="font-display text-5xl font-bold text-gold/70">{String(n + 1).padStart(2, '0')}</span>
-                  <h3 className="mt-2 text-3xl text-ink md:text-4xl">{name}</h3>
-                  <p className="my-5">{text}</p>
-                  <Button>Register</Button>
-                </div>
-                <PublicImage name={image} className={`aspect-[4/3] ${photo}`} />
-              </section>
-            ))}
-          </div>
+      <div className={`${wrap} pb-14 md:pb-20`}>
+        <div className="ml-auto max-w-3xl divide-y divide-forest/20">
+          {rows.map(([image, name, text, alt, to, action]) => (
+            <section key={name} className="grid items-center gap-6 py-7 sm:grid-cols-2 md:gap-10 md:py-9">
+              <div>
+                <h2 className="text-2xl text-forest md:text-3xl">{name}</h2>
+                <p className="mt-3 leading-relaxed">{text}</p>
+                {action && <div className="mt-5"><Button to={to}>{action}</Button></div>}
+              </div>
+              <PublicImage src={`${import.meta.env.BASE_URL}images/${image}`} alt={alt}
+                className="mx-auto max-w-[15rem] rounded-xl" />
+            </section>
+          ))}
         </div>
       </div>
-
-      <section className="bg-gradient-to-br from-forest to-forest-dark py-14 text-center text-white md:py-20">
-        <div className={wrap}>
-          <h2 className="mx-auto max-w-xl text-3xl md:text-4xl">Ready to try a scenario?</h2>
-          <p className="mx-auto mt-4 max-w-lg text-white/75">Create an account and choose a simulated investment plan in the portal.</p>
-          <Link to="/register" className="mt-8 inline-block rounded-full bg-white px-9 py-3 font-bold text-ink transition hover:bg-sage hover:text-ink">Register</Link>
-        </div>
-      </section>
     </>
   )
 }

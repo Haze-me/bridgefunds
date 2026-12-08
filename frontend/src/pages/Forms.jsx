@@ -1,4 +1,3 @@
-import PublicImage from '../components/PublicImage'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Brand from '../components/Brand'
@@ -7,59 +6,65 @@ import { Img, wrap } from '../components/ui'
 
 const input = 'mt-2 w-full rounded-lg border border-ink/20 bg-white px-4 py-3 font-normal text-ink outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15'
 export function Contact() {
-  const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', className: 'h-5 w-5' }
-  const info = [
-    [<svg {...svg}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>, 'Account', 'Sign in', '/login'],
-    [<svg {...svg}><circle cx="12" cy="12" r="9" /><path d="M12 8v4m0 4h.01" /></svg>, 'Simulation rules', 'Read the important disclosure', '/important-disclosure'],
-  ]
+  const [status, setStatus] = useState({})
+
+  async function submit(event) {
+    event.preventDefault()
+    if (status.busy) return
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    setStatus({ busy: true })
+    try {
+      const ticket = await api('/account/support/', {
+        method: 'POST',
+        data: { category: 'general', subject: fields.get('subject').trim(), message: fields.get('message').trim() },
+      })
+      form.reset()
+      setStatus({ reference: ticket.reference })
+    } catch (error) {
+      setStatus(error.status === 401 ? { signIn: true } : { error: error.message })
+    }
+  }
+
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-forest text-white">
-        <PublicImage name="Page banner" decorative className="absolute inset-0 h-full opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-r from-forest-dark/90 to-forest-dark/50" />
-        <div className={`${wrap} relative pb-20 pt-12 md:pb-28 md:pt-20`}>
-          <p className="mb-4 text-sm font-bold uppercase tracking-widest text-gold">Contact</p>
-          <h1 className="max-w-2xl text-4xl leading-tight md:text-6xl">How can we help?</h1>
-          <p className="mt-6 max-w-xl text-lg text-white/80">Find help with your account, simulated USDT wallets, or investment plans.</p>
+      <section className="relative isolate overflow-hidden bg-paper px-5 py-12 md:py-16">
+        <div aria-hidden="true" className="absolute -right-16 -top-20 -z-10 size-56 rounded-full bg-sage md:size-80" />
+        <div className="mx-auto max-w-2xl">
+          <p className="mb-3 text-sm font-bold uppercase tracking-widest text-forest">Contact</p>
+          <h1 className="max-w-md text-4xl leading-tight text-forest md:text-5xl">Have questions about us?</h1>
+          <p className="mt-4 max-w-lg">Send a message about BridgeFunds, your account, or a practice exercise. <Link to="/login?return=contact" className="font-semibold text-forest underline">Sign in</Link> to submit it and follow replies.</p>
+
+          <form onSubmit={submit} className="mt-8 grid gap-4">
+            <label className="block max-w-md font-semibold text-ink">Subject
+              <input name="subject" className={input} maxLength={160} required />
+            </label>
+            <label className="block font-semibold text-ink">Comment or message
+              <textarea name="message" className={input} rows={5} maxLength={5000} required />
+            </label>
+            <button className="justify-self-start rounded-full bg-forest px-6 py-2.5 font-bold text-white hover:bg-forest-dark disabled:opacity-60" disabled={status.busy}>
+              {status.busy ? 'Sending…' : 'Submit'}
+            </button>
+            {status.signIn && <p role="alert"><Link to="/login?return=contact" className="font-semibold text-forest underline">Sign in</Link> to submit your message.</p>}
+            {status.error && <p role="alert">{status.error}</p>}
+            {status.reference && <p role="status">Message submitted. <Link className="font-semibold text-forest underline" to={`/account/support/${status.reference}`}>View your ticket</Link>.</p>}
+          </form>
+
+          <div className="mt-8 border-b border-forest/30 pb-6 text-center">
+            <h2 className="text-xl text-forest">Enquiry</h2>
+            <Link to="/account/support" className="mt-2 inline-block text-forest underline">View existing support tickets</Link>
+          </div>
         </div>
       </section>
 
-      <section className={`${wrap} relative -mt-8 pb-14 md:-mt-12 md:pb-20`}>
-        <div className="grid overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="p-6 sm:p-10">
-            <p className="mb-2 text-sm font-bold uppercase tracking-widest text-brand">Account support</p>
-            <h2 className="text-2xl text-ink md:text-3xl">Open a support ticket</h2>
-            <p className="mt-3 text-base">Sign in and go to Account → Support Ticket to send a message and follow the conversation.</p>
-            <Link to="/account/support" className="mt-6 block rounded-full bg-brand px-6 py-3 text-center font-bold text-white transition hover:bg-forest-dark sm:inline-block">Go to Support</Link>
-          </div>
-
-          <aside className="bg-gradient-to-br from-forest-dark to-forest p-6 text-white sm:p-10">
-            <p className="mb-2 text-sm font-bold uppercase tracking-widest text-gold">Enquiries</p>
-            <h2 className="text-2xl md:text-3xl">Useful links</h2>
-            <p className="mt-3 text-base text-sage">Access your account or review how the simulation works.</p>
-            <div className="my-6 h-px bg-white/15" />
-            <div className="space-y-6">
-              {info.map(([icon, name, value, href]) => (
-                <div key={name} className="flex items-start gap-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-gold ring-1 ring-white/15" aria-hidden="true">{icon}</span>
-                  <div className="min-w-0 text-base">
-                    <p className="text-sm font-bold uppercase tracking-wide text-white/70">{name}</p>
-                    <Link to={href} className="break-words font-semibold text-white underline-offset-4 hover:underline">{value}</Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </aside>
+      <section aria-labelledby="contact-map-label" className="bg-sage">
+        <div className={`${wrap} flex flex-wrap items-center justify-between gap-3 py-3 text-sm`}>
+          <h2 id="contact-map-label" className="font-semibold text-forest">London Bridge · Reference map</h2>
+          <a href="https://www.google.com/maps/search/?api=1&query=London%20Bridge%2C%20London" target="_blank" rel="noopener noreferrer" className="font-semibold text-forest underline">Open in Google Maps</a>
         </div>
-
-        <div className="mt-8 rounded-2xl border border-ink/10 bg-white p-6 text-center shadow-sm sm:p-8">
-          <h3 className="text-xl text-ink">New to the simulation?</h3>
-          <p className="mt-2 text-base">Read the simulation guide or explore the investment plan topics.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <Link to="/how-to-enroll" className="rounded-full bg-forest px-7 py-2.5 text-base font-bold text-white transition hover:bg-forest-dark">Simulation Guide</Link>
-            <Link to="/plan" className="rounded-full border-2 border-ink px-7 py-2.5 text-base font-bold text-ink transition hover:bg-forest hover:text-white">View Investment Plans</Link>
-          </div>
-        </div>
+        <iframe title="Satellite map of London Bridge" loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+          src="https://maps.google.com/maps?q=London%20Bridge%2C%20London&t=k&z=14&output=embed"
+          className="block h-64 w-full border-0 md:h-72" />
       </section>
     </>
   )
@@ -150,11 +155,14 @@ const AuthPage = ({ title, subtitle, action, fields, footer, endpoint, destinati
   </main>
 )
 
-export const Login = () => (
-  <AuthPage key="login" title="Welcome back" subtitle="Log in to your simulation account." action="Login Now" endpoint="/auth/login/"
+export function Login() {
+  const [params] = useSearchParams()
+  return (
+  <AuthPage key="login" destination={params.get('return') === 'contact' ? '/contact' : '/dashboard'} title="Welcome back" subtitle="Log in to your simulation account." action="Login Now" endpoint="/auth/login/"
     fields={[[ 'Email or username', 'identifier', 'text', 'username'], ['Password', 'password', 'password', 'current-password']]}
     footer={<>Haven't an account? <Link to="/register" className="font-bold text-brand">Sign Up</Link></>} />
-)
+  )
+}
 
 export const StaffLogin = () => (
   <AuthPage key="staff-login" title="Staff sign in" subtitle="Sign in with your authorized BridgeFunds staff account." action="Sign in" endpoint="/auth/login/"
