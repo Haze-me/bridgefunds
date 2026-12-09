@@ -316,8 +316,9 @@ export function PortalBanner() {
   const currentPath = pathname.replace(/\/+$/, '')
   const title = t(pageTitles[currentPath] || (currentPath.includes('/history/') ? 'Transaction details' : 'Support Ticket'))
   return <section className="relative isolate overflow-hidden border-t border-white/10 bg-forest-dark text-white">
-    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[url('/images/portal-banner.jpg')] bg-cover bg-center opacity-70" />
-    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-forest-dark via-forest-dark/75 to-forest/20 rtl:bg-gradient-to-l" />
+    <img src={`${import.meta.env.BASE_URL}images/portal-banner-dark.jpg`} alt=""
+      className="absolute inset-0 -z-10 h-full w-full object-cover object-center" />
+    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-forest-dark/85 via-forest-dark/50 to-forest-dark/15 rtl:bg-gradient-to-l" />
     <div className={`${wrap} py-10 sm:py-14`}>
       <h1 className="text-3xl sm:text-4xl">{title}</h1>
       <nav aria-label="Breadcrumb" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-sage">
