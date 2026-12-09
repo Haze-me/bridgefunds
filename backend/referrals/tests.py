@@ -1,12 +1,15 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from decimal import Decimal
 from threading import Barrier
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, connections, transaction
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 
@@ -89,7 +92,10 @@ class ReferralCommissionTests(TestCase):
         self.assertEqual(client.get("/api/referrals/commissions/?kind=unknown").status_code, 400)
 
         method = WithdrawalMethod.objects.create(name="Fictional withdrawal", code="fixture", fee=D("1"))
-        withdrawal = withdraw_request(self.referrer, uuid4(), D("10"), method, source="referral")
+        with self.assertRaises(ValidationError):
+            withdraw_request(self.referrer, uuid4(), D("10"), method, source="referral")
+        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=7)):
+            withdrawal = withdraw_request(self.referrer, uuid4(), D("10"), method, source="referral")
         withdraw_transition(withdrawal.pk, "approved")
         withdraw_transition(withdrawal.pk, "completed")
         self.assertEqual(balance(referral_wallet), D("10.6"))

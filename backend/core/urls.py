@@ -9,6 +9,7 @@ from users.admin_auth import SecurityAdminLoginForm
 from support import views as support
 from accounts import views as accounts
 from dashboard.views import dashboard
+from dashboard.market import market_quotes
 from deposits import views as deposits
 from withdrawals import views as withdrawals
 from investments import views as investments
@@ -24,6 +25,7 @@ admin.site.index_title = "Management"
 
 urlpatterns = [
     path("api/staff/", staff_api.overview),
+    path("api/staff/process-payouts/", staff_api.process_payouts),
     path("api/staff/management/<slug:key>/", staff_manage),
     path("api/staff/management/<slug:key>/<int:pk>/", staff_manage),
     path("api/staff/deposits/<int:pk>/proof/", staff_api.proof),
@@ -32,12 +34,14 @@ urlpatterns = [
     re_path(r"^api/staff/(?P<section>deposits|withdrawals)/methods/$", staff_api.save_method),
     re_path(r"^api/staff/(?P<section>deposits|withdrawals)/methods/(?P<pk>[0-9]+)/$", staff_api.save_method),
     path("api/dashboard/", dashboard),
+    path("api/dashboard/market/", market_quotes),
     path("api/deposits/", deposits.DepositRecords.as_view()),
     path("api/deposits/with-proof/", deposits.DepositWithProof.as_view()),
     path("api/deposits/methods/", deposits.DepositOptions.as_view()),
     path("api/deposits/records/<slug:reference>/", RecordDetail.as_view(model=deposits.Deposit, serializer_class=deposits.DepositData)),
     path("api/deposits/<int:pk>/transition/", deposits.transition),
     path("api/withdrawals/", withdrawals.WithdrawalRecords.as_view()),
+    path("api/withdrawals/quote/", withdrawals.quote),
     path("api/withdrawals/methods/", withdrawals.WithdrawalOptions.as_view()),
     path("api/withdrawals/records/<slug:reference>/", RecordDetail.as_view(model=withdrawals.Withdrawal, serializer_class=withdrawals.WithdrawalData)),
     path("api/withdrawals/<int:pk>/transition/", withdrawals.transition),

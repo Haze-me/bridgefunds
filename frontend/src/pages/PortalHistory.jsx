@@ -6,7 +6,7 @@ import { Feedback, RecordHistory, useData } from './Portal'
 
 const histories = {
   investments: {
-    base: '/investment', columns: ['plan', 'amount', 'illustrative_rate', 'received', 'next_payment', 'status'],
+    base: '/investment', columns: ['plan', 'amount', 'illustrative_rate', 'earned', 'received', 'next_payment', 'status'],
     backLabel: 'Investment Plans',
   },
   deposits: {
@@ -57,9 +57,12 @@ export function OperationReceipt({ kind }) {
           ['Status', t(logStatuses[data.status])],
           ['Source wallet', data.source_wallet && t(sourceLabels[data.source_wallet])],
           ['Fee (USDT)', data.fee != null && money(data.fee)],
+          ['Coin and network', data.destination && `${data.coin} · ${data.network}`],
+          ['Simulated destination address', data.destination],
           ['Date', data.created_at && datetime(data.created_at)],
           ['Start date', data.starts_at && datetime(data.starts_at)],
           ['Maturity date', data.matures_at && datetime(data.matures_at)],
+          ['Earned interest (USDT)', data.earned != null && money(data.earned)],
           ['Received interest (USDT)', data.received != null && money(data.received)],
           ['Proof', data.has_proof != null && t(data.has_proof ? 'Uploaded' : 'No slip')],
         ].filter(([, value]) => value).map(([label, value]) => <div key={label} className="flex flex-wrap justify-between gap-2 py-4">

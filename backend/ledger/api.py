@@ -25,9 +25,9 @@ class RecordAPI(generics.ListCreateAPIView):
         form.is_valid(raise_exception=True)
         target = self.target_model.objects.filter(pk=form.validated_data["target"]).first()
         if target is None:
-            raise ValidationError({"target": "Unknown simulation option."})
+            raise ValidationError({"target": "Choose an option from the list."})
         if not target.active and not self.get_queryset().filter(request_key=form.validated_data["request_key"]).exists():
-            raise ValidationError({"target": "This simulation option is inactive."})
+            raise ValidationError({"target": "This option is no longer available. Choose another option."})
         source = {"source": form.validated_data["source_wallet"]} if self.source_choices else {}
         record = self.operation(request.user, form.validated_data["request_key"], form.validated_data["amount"], target, **source)
         return Response(self.get_serializer(record).data, status=201)

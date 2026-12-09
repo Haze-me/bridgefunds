@@ -1,4 +1,7 @@
+from io import StringIO
+
 from django.contrib import admin
+from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Exists, OuterRef
@@ -45,7 +48,18 @@ def overview(request):
     return Response({
         "name": request.user.get_short_name() or request.user.username,
         "sections": sections, "management": catalog(request),
+        "can_process_payouts": request.user.is_superuser,
     })
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def process_payouts(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied()
+    output = StringIO()
+    call_command("advance_simulation", stdout=output)
+    return Response({"message": output.getvalue().strip()})
 
 
 @api_view(["GET"])
@@ -71,12 +85,17 @@ def workflow(request, section):
             "created_at": record.created_at.isoformat(), "has_proof": getattr(record, "proof_available", False),
             "wallet": getattr(record, "source_wallet", ""),
             "fee": str(record.fee) if hasattr(record, "fee") else None,
+            **({"coin": record.coin, "network": record.network, "destination": record.destination,
+                "account_email": record.user.email, "account_name": record.user.get_full_name()}
+               if section == "withdrawals" else {}),
             "actions": actions.get(record.status, ()) if access["process"] else (),
         } for record in page]
     if access["view_methods"]:
         result["methods"] = [{
             "id": item.pk, "name": item.name, "active": item.active,
             "fee": str(item.fee) if hasattr(item, "fee") else None,
+            **({"coin": item.coin, "network": item.network} if section == "withdrawals"
+               else {"identifier_label": item.identifier_label, "identifier": item.identifier}),
         } for item in method.objects.order_by("name")]
     return Response(result)
 

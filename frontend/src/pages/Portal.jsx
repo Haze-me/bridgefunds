@@ -3,6 +3,8 @@ import { Link, NavLink, Navigate, Outlet, useNavigate, useOutletContext } from '
 import Brand from '../components/Brand'
 import { api } from '../data/api'
 import { formatAmount } from '../data/amounts'
+import BitcoinChart from '../components/BitcoinChart'
+import MarketTicker from '../components/MarketTicker'
 import { card, pill, wrap } from '../components/ui'
 import { PortalBanner, PortalChat, PortalLanguageSelect, PortalLocale, usePortalText } from '../components/PortalChrome'
 
@@ -24,20 +26,25 @@ const referralKinds = [
   ['deposit', 'Deposit Commission'], ['interest', 'Interest Commission'], ['investment', 'Investment Commission'],
 ]
 const titles = {
-  balance: ['Available Balance', '₮'], interest_balance: ['Interest Wallet Balance', '%'],
-  bonus_balance: ['Bonus Balance', '✦'], total_invest: ['Total Invested', '↗'],
-  total_deposit: ['Total Deposited', '↓'], total_withdraw: ['Total Withdrawn', '↑'],
-  referral_earnings: ['Referral Earnings', '↔'],
+  balance: ['Available Balance', 'dashboard-available.jpg'], interest_balance: ['Interest Wallet Balance', 'dashboard-interest.jpg'],
+  bonus_balance: ['Bonus Balance', 'dashboard-bonus.jpg'], total_invest: ['Total Invested', 'dashboard-invested.jpg'],
+  total_deposit: ['Total Deposited', 'dashboard-deposited.jpg'], total_withdraw: ['Total Withdrawn', 'dashboard-withdrawn.jpg'],
+  referral_earnings: ['Referral Earnings', 'dashboard-referrals.jpg'],
 }
 export const field = 'rounded-lg border border-ink/20 bg-white px-4 py-3 text-ink'
 const sections = {
   investments: ['/investments/plans/', '/investment/history', 'My Investments', 'Select Plan'],
   deposits: ['/deposits/methods/', '/deposit/history', 'Deposit History', 'Proceed to Deposit'],
-  withdrawals: ['/withdrawals/methods/', '/withdraw/history', 'Withdrawal History', 'Simulate Withdrawal'],
+  withdrawals: ['/withdrawals/methods/', '/withdraw/history', 'Withdrawal History', 'Withdraw Now'],
 }
 const wallets = {
   deposit: ['Deposit Wallet', 'balance'], interest: ['Interest Wallet', 'interest_balance'],
   bonus: ['Bonus Wallet', 'bonus_balance'], referral: ['Referral Wallet', 'referral_earnings'],
+}
+
+function amountUnits(value) {
+  const [whole, fraction = ''] = String(value).split('.')
+  return BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, '0'))
 }
 
 export function useData(path, version = 0) {
@@ -140,7 +147,10 @@ function PortalShell() {
           {user && <Outlet context={user} />}
         </Feedback>
       </main>
-      {user && <PortalChat />}
+      {user && <>
+        <MarketTicker title={t('Cryptocurrency market prices')} />
+        <PortalChat />
+      </>}
     </>
   )
 }
@@ -153,8 +163,8 @@ export function Dashboard() {
     <ReferralLink />
     <Feedback error={error} loading={!data}>
       {data && <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {Object.entries(titles).map(([key, [title, icon]], index) => <article key={key} className={`${card} flex flex-col items-center justify-center px-5 py-6 text-center ${key === 'referral_earnings' ? 'sm:col-span-2 lg:col-span-1 lg:col-start-2' : ''}`}>
-          <span aria-hidden="true" className={`grid h-12 w-12 place-items-center rounded-full text-2xl font-bold ${index % 2 ? 'bg-sage text-forest' : 'bg-forest text-gold'}`}>{icon}</span>
+        {Object.entries(titles).map(([key, [title, icon]]) => <article key={key} className={`${card} flex flex-col items-center justify-center px-5 py-6 text-center ${key === 'referral_earnings' ? 'sm:col-span-2 lg:col-span-1 lg:col-start-2' : ''}`}>
+          <img src={`${import.meta.env.BASE_URL}images/${icon}`} alt="" width="48" height="48" className="size-12 rounded-full object-contain" />
           <h2 className="mt-3 text-base text-ink">{t(title)}</h2>
           <p className="mt-1 max-w-full break-words font-display text-3xl font-bold tabular-nums text-forest">{formatAmount(data[key])}</p>
           <span className="mt-1 text-xs font-semibold tracking-wide text-ink/70">USDT</span>
@@ -170,6 +180,12 @@ export function Dashboard() {
         {recent && <Table rows={recent} columns={['date', 'reference', 'amount', 'wallet', 'description', 'post_balance']} />}
       </Feedback>
     </section>
+    <section className="mt-10" aria-labelledby="dashboard-market-chart">
+      <h2 id="dashboard-market-chart" className="text-2xl text-forest">{t('Bitcoin market chart')}</h2>
+      <div className={`${card} mt-4 overflow-hidden`}>
+        <BitcoinChart title={t('Interactive Bitcoin to US dollar chart')} />
+      </div>
+    </section>
   </>
 }
 
@@ -181,10 +197,10 @@ const columnLabels = {
   username: 'Username', name: 'Name', source: 'From', level: 'Level', percent: 'Percent',
   source_wallet: 'Source wallet',
   has_proof: 'Proof',
-  wallet: 'Wallet', post_balance: 'Post balance (USDT)', received: 'Received interest (USDT)',
+  wallet: 'Wallet', post_balance: 'Post balance (USDT)', earned: 'Earned interest (USDT)', received: 'Received interest (USDT)',
   next_payment: 'Next payment', details: 'Details',
 }
-const decimalColumns = new Set(['amount', 'fee', 'illustrative_rate', 'percent', 'received', 'post_balance'])
+const decimalColumns = new Set(['amount', 'fee', 'illustrative_rate', 'percent', 'earned', 'received', 'post_balance'])
 const dateColumns = new Set(['date', 'created_at', 'starts_at', 'matures_at', 'next_payment'])
 
 function Table({ rows, columns, detailsBase }) {
@@ -225,10 +241,19 @@ export function RecordHistory({ path, columns, version, detailsBase }) {
   </Feedback>
 }
 
+const depositIcons = new Map([
+  ['fictional-1', ['btc', 'Bitcoin']],
+  ['fictional-2', ['ethereum', 'Ethereum']],
+  ['fictional-3', ['tether', 'Tether']],
+  ['fictional-4', ['tether', 'Tether']],
+  ['fictional-5', ['doge', 'Dogecoin']],
+])
+
 function DepositOption({ option, action, active, busy, onSelect }) {
   const { t } = usePortalText()
   const identifierField = useRef(null)
   const [copyStatus, setCopyStatus] = useState('')
+  const icon = depositIcons.get(option.code)
 
   async function copyIdentifier() {
     try {
@@ -242,7 +267,9 @@ function DepositOption({ option, action, active, busy, onSelect }) {
   }
 
   return <article className={`${card} grid w-full min-w-0 items-center gap-5 p-4 sm:w-auto sm:basis-[calc(50%_-_0.625rem)] sm:p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] ${active ? 'ring-2 ring-gold' : ''}`}>
-    <div aria-hidden="true" className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-forest font-display text-5xl font-bold text-gold lg:h-24 lg:w-24 lg:text-6xl">₮</div>
+    {icon ? <img src={`${import.meta.env.BASE_URL}images/deposit-${icon[0]}.jpg`} alt={icon[1]}
+      width="96" height="96" className="mx-auto size-20 rounded-full object-contain lg:size-24" />
+      : <div aria-hidden="true" className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-forest font-display text-5xl font-bold text-gold lg:h-24 lg:w-24 lg:text-6xl">₮</div>}
     <div className="min-w-0 divide-y divide-dashed divide-ink/15 rounded-xl border border-dashed border-ink/15 text-center">
       <h2 className="break-words px-3 py-3 text-lg text-forest">{option.name}</h2>
       <p className="px-3 py-3 text-sm">{t('Deposit fee')} <strong>0 USDT</strong></p>
@@ -264,21 +291,31 @@ function DepositOption({ option, action, active, busy, onSelect }) {
   </article>
 }
 
+const withdrawalIcons = new Map([
+  ['BTC', 'deposit-btc.jpg'],
+  ['ETH', 'deposit-ethereum.jpg'],
+  ['USDT', 'deposit-tether.jpg'],
+])
+
 function OperationOption({ option, kind, action, active, busy, onSelect }) {
   const { t } = usePortalText()
   if (kind === 'deposits') {
     return <DepositOption option={option} action={action} active={active} busy={busy} onSelect={onSelect} />
   }
   const investment = kind === 'investments'
+  const icon = withdrawalIcons.get(option.coin?.trim().toUpperCase())
   return <article className={`${card} w-full min-w-0 p-5 sm:w-auto sm:basis-[calc(50%_-_0.625rem)] ${investment ? 'flex flex-col text-center lg:basis-[calc(25%_-_1rem)]' : 'grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)]'} ${active ? 'ring-2 ring-gold' : ''}`}>
-    {!investment && <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-2xl bg-sage font-display text-3xl font-bold text-forest">₮</span>}
+    {!investment && (icon
+      ? <img src={`${import.meta.env.BASE_URL}images/${icon}`} alt="" width="56" height="56" className="mx-auto size-14 rounded-xl object-contain" />
+      : <span aria-hidden="true" className="grid min-h-14 min-w-14 place-items-center rounded-2xl bg-sage px-2 font-display text-lg font-bold text-forest">{option.coin}</span>)}
     <div className={`flex min-w-0 flex-1 flex-col gap-4 ${investment ? 'h-full' : ''}`}>
       <h2 className="break-words text-xl text-forest">{option.name}</h2>
       {investment ? <dl className="grid flex-1 divide-y divide-ink/10 text-sm">
-        <div className="py-3"><dt>{t('Illustrative return over the term')}</dt><dd className="font-bold">{formatAmount(option.illustrative_rate)}%</dd></div>
-        <div className="py-3"><dt>{t('Duration')}</dt><dd className="font-bold">{option.duration_days} {t('days')}</dd></div>
+        <div className="py-3"><dt>{t(option.payout_schedule === 'term' ? 'Illustrative return over the term' : 'Illustrative daily rate')}</dt><dd className="font-bold">{formatAmount(option.illustrative_rate)}%</dd></div>
+        <div className="py-3"><dt>{t('Duration')}</dt><dd className="font-bold">{option.duration_months ? `${option.duration_months} ${t(option.duration_months === 1 ? 'month' : 'months')}` : `${option.duration_days} ${t('days')}`}</dd></div>
+        <div className="py-3"><dt>{t('Interest payouts')}</dt><dd className="font-bold">{t(option.payout_schedule === 'weekly' ? 'Weekly and at maturity' : 'At maturity')}</dd></div>
         <div className="py-3"><dt>{t('Simulated investment range')}</dt><dd className="break-words font-bold text-forest">{formatAmount(option.minimum)}–{formatAmount(option.maximum)} USDT</dd></div>
-      </dl> : <p className="rounded-lg bg-paper p-3 text-sm">{t('Simulated fee')} <strong>{formatAmount(option.fee)} USDT</strong></p>}
+      </dl> : <div className="rounded-lg bg-paper p-3 text-sm"><p>{option.coin} · {option.network}</p><p>{t('Simulated fee')} <strong>{formatAmount(option.fee)} USDT</strong></p></div>}
       <button type="button" className={`${pill} w-full px-4 text-sm`} disabled={busy} onClick={() => onSelect(option.id)}>{t(action)}</button>
     </div>
   </article>
@@ -340,6 +377,7 @@ export function Operation({ kind }) {
   const { t } = usePortalText()
   const navigate = useNavigate()
   const isDeposit = kind === 'deposits'
+  const isWithdrawal = kind === 'withdrawals'
   const [optionsPath, historyPath, historyLabel, action] = sections[kind]
   const { data: options, error } = useData(optionsPath)
   const [target, setTarget] = useState('')
@@ -362,9 +400,46 @@ export function Operation({ kind }) {
   async function submit(event) {
     event.preventDefault()
     if (!selected || status.busy) return
+    if (isWithdrawal) {
+      if (!/[1-9]/.test(amount)) {
+        setStatus({ error: new Error(t('Enter a positive amount with up to six decimal places.')) })
+        return
+      }
+      setStatus({ busy: true })
+      try {
+        const request = { target: selected.id, amount, source_wallet: source, request_key: crypto.randomUUID() }
+        const quote = await api('/withdrawals/quote/', { method: 'POST', data: request })
+        navigate('/withdraw/review', { state: { request, quote } })
+      } catch (error) {
+        setStatus({ error })
+      }
+      return
+    }
     if (!review) {
       if (!/[1-9]/.test(amount)) {
         setStatus({ error: new Error(t('Enter a positive amount with up to six decimal places.')) })
+        return
+      }
+      if (!balances) {
+        setStatus({ error: new Error(t('Your wallet balance is unavailable. Refresh the page and try again.')) })
+        return
+      }
+      const available = balances[wallets[source][1]]
+      const funds = amountUnits(available)
+      const requested = amountUnits(amount)
+      const minimum = amountUnits(selected.minimum)
+      const maximum = amountUnits(selected.maximum)
+      const wallet = t(wallets[source][0])
+      let message
+      if (funds < minimum) {
+        message = `Your ${wallet} has ${formatAmount(available)} USDT available. This plan requires at least ${formatAmount(selected.minimum)} USDT.`
+      } else if (requested < minimum || requested > maximum) {
+        message = `Enter an amount between ${formatAmount(selected.minimum)} and ${formatAmount(selected.maximum)} USDT for this plan.`
+      } else if (requested > funds) {
+        message = `You requested ${formatAmount(amount)} USDT, but your ${wallet} has ${formatAmount(available)} USDT available.`
+      }
+      if (message) {
+        setStatus({ error: new Error(message) })
         return
       }
       setStatus({})
@@ -389,7 +464,7 @@ export function Operation({ kind }) {
       {options?.length ? <div className="mt-7 flex flex-wrap justify-center gap-5">
         {options.map(option => <OperationOption key={option.id} option={option} kind={kind} action={action}
           active={selected?.id === option.id} busy={status.busy} onSelect={select} />)}
-      </div> : <p className="mt-6 rounded-xl bg-white p-5">{t('No active simulation options are available.')}</p>}
+      </div> : <p className="mt-6 rounded-xl bg-white p-5">{t('No options are available right now.')}</p>}
       {isDeposit && selected && <DepositAmountDialog option={selected} dismiss={() => setTarget('')} next={value => {
         setTarget('')
         navigate('/deposit/confirm', { state: { target: selected.id, amount: value, requestKey: crypto.randomUUID() } })
@@ -410,8 +485,9 @@ export function Operation({ kind }) {
             </select>
         </label>
         <Feedback error={balanceError} loading={!balances}>
-          {balances && <p>{t('Available Balance')} <strong>{formatAmount(balances[wallets[source][1]])} USDT</strong></p>}
+          {balances && <p>{t('Available Balance')} <strong>{formatAmount(balances[source === 'referral' ? 'referral_withdrawable' : wallets[source][1]])} USDT</strong></p>}
         </Feedback>
+        {source === 'referral' && <p className="text-sm">{t('Referral earnings become available to withdraw seven days after they are credited.')}</p>}
         {selected.fee != null && <p>{t('Simulated fee')} {formatAmount(selected.fee)} USDT</p>}
         {kind === 'investments' && <p>{t('Simulated investment range')} {formatAmount(selected.minimum)}–{formatAmount(selected.maximum)} USDT</p>}
         <label className="grid gap-2">{t('Amount (simulated USDT)')}
@@ -420,7 +496,7 @@ export function Operation({ kind }) {
         </>}
         <div className="flex flex-wrap justify-end gap-3">
           {review && <button type="button" className={field} disabled={status.busy} onClick={() => { setStatus({}); setReview(false) }}>{t('Edit')}</button>}
-          <button className={pill} type="submit" disabled={status.busy}>{t(status.busy ? 'Submitting…' : review ? 'Confirm simulated request' : 'Next')}</button>
+          <button className={pill} type="submit" disabled={status.busy}>{t(status.busy ? 'Submitting…' : isWithdrawal ? 'Confirm' : review ? 'Confirm simulated request' : 'Next')}</button>
         </div>
         {status.error && <p role="alert">{status.error.message}</p>}
       </form></OperationDialog>}

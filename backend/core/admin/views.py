@@ -136,5 +136,7 @@ def method_form(model, method):
     if method is None:
         fields.insert(1, "code")
     if model is WithdrawalMethod:
-        fields.append("fee")
+        fields.extend(["coin", "network", "fee"])
+    else:
+        fields.append("identifier_label")
     return forms.modelform_factory(model, fields=fields)

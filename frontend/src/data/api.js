@@ -1,5 +1,6 @@
 let csrfToken
 let refreshing
+const unavailable = 'We couldn’t connect to BridgeFunds. Please try again in a moment.'
 
 async function request(path, { method = 'GET', data } = {}) {
   const headers = {}
@@ -12,11 +13,14 @@ async function request(path, { method = 'GET', data } = {}) {
   const response = await fetch(`/api${path}`, {
     method, headers, credentials: 'same-origin',
     body: multipart || data === undefined ? data : JSON.stringify(data),
-  })
-  const payload = await response.json().catch(() => ({}))
+  }).catch(() => { throw new Error(unavailable) })
+  const payload = await response.json().catch(() => null)
+  if (response.status >= 500 || (response.ok && !payload)) {
+    throw Object.assign(new Error(unavailable), { status: response.status })
+  }
   if (!response.ok) {
-    const message = payload.detail || Object.entries(payload).map(([field, value]) => `${field}: ${value}`).join(' ')
-    throw Object.assign(new Error(message || 'Could not reach the simulation API.'), { status: response.status })
+    const message = payload?.detail || Object.entries(payload ?? {}).map(([field, value]) => `${field}: ${value}`).join(' ')
+    throw Object.assign(new Error(message || unavailable), { status: response.status })
   }
   return payload
 }

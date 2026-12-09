@@ -2,9 +2,13 @@ from django.db import models
 from ledger.records import Method, RequestRecord
 
 class DepositMethod(Method):
+    identifier_label = models.CharField(max_length=64, blank=True, default="")
+
     @property
     def identifier(self):
-        return f"SIMULATION-ONLY:{self.code}:NON-PAYABLE"
+        if self.identifier_label:
+            return self.identifier_label
+        return f"SIMULATION-ONLY:{self.identifier_label or self.code}:NON-PAYABLE"
 
 class Deposit(RequestRecord):
     class Status(models.TextChoices):

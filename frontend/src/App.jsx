@@ -18,6 +18,7 @@ import Program from './pages/Program'
 import { Account, Dashboard, Operation, PortalLayout, Referrals, Transactions, TransferBalance } from './pages/Portal'
 import { SecurityPage, SupportPage, TicketPage } from './pages/AccountServices'
 import { DepositReview } from './pages/DepositFlow'
+import { WithdrawalReview, WithdrawalSubmitted } from './pages/WithdrawalFlow'
 import { OperationHistory, OperationReceipt } from './pages/PortalHistory'
 
 const pages = {
@@ -57,6 +58,8 @@ export default function App() {
           <Route path="/deposit/history" element={<OperationHistory kind="deposits" />} />
           <Route path="/deposit/history/:reference" element={<OperationReceipt kind="deposits" />} />
           <Route path="/withdraw" element={<Operation key="withdrawals" kind="withdrawals" />} />
+          <Route path="/withdraw/review" element={<WithdrawalReview />} />
+          <Route path="/withdraw/submitted" element={<WithdrawalSubmitted />} />
           <Route path="/withdraw/history" element={<OperationHistory kind="withdrawals" />} />
           <Route path="/withdraw/history/:reference" element={<OperationReceipt kind="withdrawals" />} />
           <Route path="/transactions" element={<Transactions />} />

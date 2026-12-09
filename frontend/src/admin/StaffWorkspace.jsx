@@ -36,7 +36,7 @@ function Methods({ section, data, run, busy }) {
         <h2 className="text-2xl text-forest">Manage methods</h2>
         <p className="mt-1">Visible methods appear when members start a new request.</p>
       </div>
-      {data.access.add_method && <button className={button} onClick={() => setEditing({ name: '', active: true, fee: '0' })}>Add method</button>}
+      {data.access.add_method && <button className={button} onClick={() => setEditing({ name: '', active: true, fee: '0', coin: '', network: '' })}>Add method</button>}
     </div>
     {editing && <form key={editing.id ?? 'new'} className="my-5 grid gap-4 rounded-xl bg-paper p-4" onSubmit={event => {
       event.preventDefault()
@@ -48,10 +48,22 @@ function Methods({ section, data, run, busy }) {
       <label className="grid gap-1 font-semibold">Name shown to members
         <input className={input} name="name" defaultValue={editing.name} required maxLength={100} />
       </label>
-      {withdrawal && <label className="grid gap-1 font-semibold">Fee in simulated USDT
+      {!withdrawal && <label className="grid gap-1 font-semibold">Deposit identifier
+        <input className={input} name="identifier_label" defaultValue={editing.identifier_label ?? ''} maxLength={64} placeholder="Practice deposit 01" />
+        <span className="text-sm font-normal">Enter any text up to 64 characters for the non-payable identifier, or leave it blank to use the default.</span>
+      </label>}
+      {withdrawal && <>
+      <label className="grid gap-1 font-semibold">Coin
+        <input className={input} name="coin" defaultValue={editing.coin} required maxLength={16} placeholder="e.g. USDT" />
+      </label>
+      <label className="grid gap-1 font-semibold">Network
+        <input className={input} name="network" defaultValue={editing.network} required maxLength={40} placeholder="e.g. TRC20" />
+      </label>
+      <label className="grid gap-1 font-semibold">Fee in simulated USDT
         <input className={input} name="fee" type="number" min="0" step="0.000001" required defaultValue={editing.fee} />
         <span className="text-sm font-normal">A 100 USDT request with a 2 USDT fee reserves 102 USDT. Rejection releases the full amount.</span>
-      </label>}
+      </label>
+      </>}
       <label className="flex items-center gap-2"><input name="active" type="checkbox" defaultChecked={editing.active} /> Show this method to members</label>
       <div className="flex flex-wrap gap-2">
         <button className={button} disabled={busy}>Save method</button>
@@ -62,7 +74,8 @@ function Methods({ section, data, run, busy }) {
       {data.methods.map(method => <li key={method.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div>
           <p className="font-semibold text-forest">{method.name}</p>
-          <p className="text-sm">{method.active ? 'Visible' : 'Hidden'}{withdrawal && ` · ${formatAmount(method.fee)} USDT fee`}</p>
+          {method.identifier && <p className="break-all font-mono text-xs">{method.identifier}</p>}
+          <p className="text-sm">{method.active ? 'Visible' : 'Hidden'}{withdrawal && ` · ${method.coin} · ${method.network} · ${formatAmount(method.fee)} USDT fee`}</p>
         </div>
         {data.access.edit_method && <button className={secondary} onClick={() => setEditing(method)}>Edit<span className="sr-only"> {method.name}</span></button>}
       </li>)}
@@ -98,8 +111,8 @@ function Requests({ data, section, run, busy, params, setParams }) {
         <thead className="bg-sage text-forest"><tr>{['Member and reference', 'Method', 'Amount', 'Status', 'Actions'].map(label =>
           <th key={label} scope="col" className="p-3">{label}</th>)}</tr></thead>
         <tbody>{data.records.map(record => <tr key={record.id} className="border-b border-forest/10 align-top">
-          <td className="p-3"><strong>{record.user}</strong><div className="font-mono text-xs">{record.reference}</div><time dateTime={record.created_at}>{new Date(record.created_at).toLocaleString()}</time></td>
-          <td className="p-3">{record.method}{record.wallet && <p className="capitalize">{record.wallet} wallet</p>}</td>
+          <td className="p-3"><strong>{record.user}</strong>{record.account_name && <p>{record.account_name}</p>}{record.account_email && <p className="break-all">{record.account_email}</p>}<div className="font-mono text-xs">{record.reference}</div><time dateTime={record.created_at}>{new Date(record.created_at).toLocaleString()}</time></td>
+          <td className="p-3">{record.method}{record.coin && <p>{record.coin} · {record.network}</p>}{record.wallet && <p className="capitalize">{record.wallet} wallet</p>}{record.destination && <p className="mt-1 break-all font-mono text-xs">{record.destination}</p>}</td>
           <td className="p-3 font-semibold">{formatAmount(record.amount)} USDT{record.fee !== null && <p className="font-normal">{formatAmount(record.fee)} USDT fee</p>}</td>
           <td className="p-3"><span className="rounded-full bg-sage px-2 py-1">{record.status}</span></td>
           <td className="p-3"><div className="flex flex-wrap gap-2">
@@ -249,6 +262,7 @@ function ManagementTool({ tool, params, setParams }) {
 }
 
 export default function StaffWorkspace() {
+  const [payouts, setPayouts] = useState({})
   const [revision, setRevision] = useState(0)
   const [signOut, setSignOut] = useState({})
   const [params, setParams] = useSearchParams()
@@ -256,6 +270,16 @@ export default function StaffWorkspace() {
   const { data, error } = useStaffData('/staff/', revision)
   const section = params.get('section')
   const management = section === 'management'
+
+  async function processPayouts() {
+    setPayouts({ busy: true })
+    try {
+      const result = await api('/staff/process-payouts/', { method: 'POST' })
+      setPayouts({ message: `Due payouts processed. ${result.message}` })
+    } catch (error) {
+      setPayouts({ error: error.message })
+    }
+  }
   const tool = params.get('tool')
   const available = data && Object.hasOwn(data.sections, section)
   if (error?.status === 401) return <Navigate to="/staff/sign-in" replace />
@@ -291,6 +315,13 @@ export default function StaffWorkspace() {
       {data && !section && <>
         <p className="mb-4">Signed in as {data.name}.</p>
         <div className="grid gap-4 sm:grid-cols-2">
+          {data.can_process_payouts && <section className={panel}>
+            <h2 className="text-2xl text-forest">Investment payouts</h2>
+            <p className="mt-2">Process scheduled interest and return principal for investments that have matured.</p>
+            <button className={`${button} mt-4`} disabled={payouts.busy} onClick={processPayouts}>{payouts.busy ? 'Processing…' : 'Process Due Payouts'}</button>
+            {payouts.message && <Notice>{payouts.message}</Notice>}
+            {payouts.error && <Notice error>{payouts.error}</Notice>}
+          </section>}
           {Object.entries(data.sections).map(([key, access]) => <Link key={key} to={`?section=${key}`} className={`${panel} hover:border-gold`}>
             <h2 className="text-2xl text-forest">{names[key]}</h2>
             <p className="mt-2">{access.pending === null ? 'Manage methods' : `${access.pending} pending requests`}</p>

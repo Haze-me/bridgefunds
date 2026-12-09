@@ -1,4 +1,5 @@
 import PublicImage from '../components/PublicImage'
+import { useEffect, useRef, useState } from 'react'
 // Home page, section by section in the order of the original design.
 import { Link } from 'react-router-dom'
 import Slider from '../components/Slider'
@@ -10,6 +11,48 @@ const dark = 'inline-block rounded-full bg-forest px-8 py-3 font-bold text-white
 const outline = 'inline-block rounded-full border-2 border-ink px-8 py-3 font-bold text-ink transition duration-200 hover:bg-forest hover:text-white'
 const label = 'mb-3 text-sm font-bold uppercase tracking-widest text-brand'
 const blob = (side) => `pointer-events-none absolute -z-10 h-96 w-96 rounded-full blur-3xl ${side}`
+
+function ExampleFigures() {
+  const section = useRef(null)
+  const [progress, setProgress] = useState(1)
+
+  useEffect(() => {
+    if (!window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame
+    setProgress(0)
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      const start = performance.now()
+      function tick(now) {
+        const elapsed = Math.min(1, (now - start) / 1200)
+        setProgress(1 - (1 - elapsed) ** 3)
+        if (elapsed < 1) frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    }, { threshold: 0.35 })
+    observer.observe(section.current)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  return <div ref={section} className="mt-8">
+    <p className="mb-3 text-sm font-semibold text-forest">Fictional example figures</p>
+    <dl className="grid grid-cols-3 gap-3 sm:gap-5">
+      {[[20, 'M+', 0, 'Exchange-Traded Products'], [150, 'M+', 0, 'Capital Markets'], [4.9, '', 1, 'User Rating']].map(([value, suffix, decimals, label]) => (
+        <div key={label} className="flex flex-col-reverse justify-end">
+          <dt className="text-sm leading-snug">{label}</dt>
+          <dd className="font-display text-2xl font-bold tabular-nums text-forest sm:text-3xl">
+            <span className="sr-only">{value}{suffix}</span>
+            <span aria-hidden="true">{(value * progress).toFixed(decimals)}{suffix}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+}
 
 export default function Home() {
   return (
@@ -38,17 +81,7 @@ export default function Home() {
           <p className="mt-3 text-sm font-bold uppercase tracking-widest text-brand">Allocations &nbsp; · &nbsp; Outcomes</p>
           <p className="my-6">Explore how asset allocation and market conditions can change a hypothetical portfolio.</p>
           <Link to="/register" className={dark}>Register</Link>
-          <div className="mt-8">
-            <p className="mb-3 text-sm font-semibold text-forest">Fictional example figures</p>
-            <dl className="grid grid-cols-3 gap-3 sm:gap-5">
-              {[['20M+', 'Exchange-Traded Products'], ['150M+', 'Capital Markets'], ['4.9', 'User Rating']].map(([value, label]) => (
-                <div key={label} className="flex flex-col-reverse justify-end">
-                  <dt className="text-sm leading-snug">{label}</dt>
-                  <dd className="font-display text-2xl font-bold text-forest sm:text-3xl">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+          <ExampleFigures />
         </div>
         <img src={`${import.meta.env.BASE_URL}images/mobile-trading-illustration.webp`}
           alt="Two phones showing example market charts" loading="lazy" width="955" height="1110"

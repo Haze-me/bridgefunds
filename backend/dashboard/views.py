@@ -5,7 +5,7 @@ from deposits.models import Deposit
 from withdrawals.models import Withdrawal
 from investments.models import UserInvestment
 from wallets.models import Wallet
-from ledger.services import ZERO, balance, wallet_for
+from ledger.services import ZERO, balance, wallet_for, withdrawable_balance
 
 @api_view(["GET"])
 def dashboard(request):
@@ -19,6 +19,7 @@ def dashboard(request):
     return Response({
         "balance": str(values["deposit"]), "interest_balance": str(values["interest"]),
         "bonus_balance": str(values["bonus"]), "referral_earnings": str(values["referral"]),
+        "referral_withdrawable": str(withdrawable_balance(wallet_for(user, Wallet.Kind.REFERRAL))),
         "total_invest": str(total(UserInvestment)),
         "total_deposit": str(total(Deposit, status="confirmed")),
         "total_withdraw": str(total(Withdrawal, status="completed")),

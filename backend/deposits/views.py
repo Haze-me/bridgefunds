@@ -13,7 +13,7 @@ class MethodData(serializers.ModelSerializer):
 
     class Meta:
         model = DepositMethod
-        fields = ["id", "name", "identifier"]
+        fields = ["id", "name", "code", "identifier"]
 
 class DepositData(serializers.ModelSerializer):
     method = serializers.StringRelatedField()
@@ -51,7 +51,7 @@ class DepositWithProof(DepositRecords):
     def create(self, request, *args, **kwargs):
         upload = request.FILES.get("proof")
         if upload is None:
-            raise ValidationError({"proof": "Upload a fictional simulation slip."})
+            raise ValidationError({"proof": "Upload a sample deposit slip to continue."})
         data = read_proof(upload)
         with transaction.atomic():
             response = super().create(request, *args, **kwargs)

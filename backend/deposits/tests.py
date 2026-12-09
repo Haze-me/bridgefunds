@@ -69,3 +69,16 @@ class DepositProofTests(TestCase):
         self.assertEqual(self.upload(fake).status_code, 400)
         self.assertEqual(self.client.post("/api/deposits/with-proof/", self.payload).status_code, 400)
         self.assertFalse(Deposit.objects.exists())
+
+    def test_large_slip_is_compressed_before_storage(self):
+        output = BytesIO()
+        Image.effect_noise((700, 700), 100).save(output, format="PNG")
+        original = output.getvalue()
+        self.assertGreater(len(original), 100_000)
+        result = self.upload(SimpleUploadedFile("sample.png", original, content_type="image/png"))
+        self.assertEqual(result.status_code, 201, result.data)
+        proof = DepositProof.objects.get()
+        self.assertLessEqual(len(proof.image), 100_000)
+        self.assertEqual(proof.content_type, "image/jpeg")
+        with Image.open(BytesIO(proof.image)) as saved:
+            saved.verify()

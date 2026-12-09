@@ -34,6 +34,15 @@ class StaffConsoleTests(TestCase):
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(url), "Staff operations")
 
+    def test_manual_payouts_require_superuser_and_post(self):
+        client = APIClient()
+        url = "/api/staff/process-payouts/"
+        client.force_authenticate(self.viewer)
+        self.assertEqual(client.post(url).status_code, 403)
+        client.force_authenticate(self.admin)
+        self.assertEqual(client.get(url).status_code, 405)
+        self.assertContains(client.post(url), "Settled 0")
+
     def test_registered_management_is_available_under_staff(self):
         self.client.force_login(self.admin)
         index = reverse("admin:index")
@@ -67,7 +76,7 @@ class StaffConsoleTests(TestCase):
         self.method.refresh_from_db()
         self.assertFalse(self.method.active)
         create = reverse("staff_method_new", args=["withdrawals"])
-        response = self.client.post(create, {"name": "Practice", "code": "practice", "active": "on", "fee": "1.25"})
+        response = self.client.post(create, {"name": "Practice", "code": "practice", "active": "on", "fee": "1.25", "coin": "USDT", "network": "TRC20"})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(str(WithdrawalMethod.objects.get(code="practice").fee), "1.250000")
 
@@ -103,10 +112,11 @@ class StaffConsoleTests(TestCase):
         client = APIClient()
         client.force_authenticate(self.admin)
         url = "/api/staff/withdrawals/methods/"
-        self.assertEqual(client.post(url, {"name": "Practice transfer", "active": True, "fee": "1.25"}, format="json").status_code, 200)
+        details = {"name": "Practice transfer", "coin": "USDT", "network": "TRC20"}
+        self.assertEqual(client.post(url, {**details, "active": True, "fee": "1.25"}, format="json").status_code, 200)
         method = WithdrawalMethod.objects.get(name="Practice transfer")
         self.assertEqual(str(method.fee), "1.250000")
-        self.assertEqual(client.post(f"{url}{method.pk}/", {"name": method.name, "active": False, "fee": "0"}, format="json").status_code, 200)
+        self.assertEqual(client.post(f"{url}{method.pk}/", {**details, "active": False, "fee": "0"}, format="json").status_code, 200)
         method.refresh_from_db()
         self.assertFalse(method.active)
 
@@ -119,7 +129,7 @@ class StaffConsoleTests(TestCase):
                 with self.subTest(tool=tool["key"]):
                     self.assertNotIn("url", tool)
                     self.assertEqual(client.get(f'/api/staff/management/{tool["key"]}/').status_code, 200)
-        plan = {"name": "Practice plan", "minimum": "1", "maximum": "20", "illustrative_rate": "2", "duration_days": "10", "active": True}
+        plan = {"name": "Practice plan", "minimum": "1", "maximum": "20", "illustrative_rate": "2", "duration_days": "10", "payout_schedule": "term", "active": True}
         self.assertEqual(client.post("/api/staff/management/plans/", plan, format="json").status_code, 200)
         ticket = Ticket.objects.create(user=self.customer, subject="Question", message="How do I practise?")
         url = f"/api/staff/management/tickets/{ticket.pk}/"

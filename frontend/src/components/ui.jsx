@@ -63,9 +63,9 @@ export function Pricing() {
                   ['Min investment', `${minimum} USDT`],
                   ['Max investment', `${maximum} USDT`],
                   ['Illustrative ROI', `${rate} Daily`],
-                  ['Example referral bonus', '10%'],
+                  ['Direct referral commission', '10%'],
                   ['Duration', duration],
-                  ['Compounding', duration],
+                  ['Interest calculation', 'Original principal'],
                 ].map(([label, value]) => <div key={label} className="flex flex-wrap justify-between gap-x-2">
                   <dt>{label}</dt><dd className="font-semibold">{value}</dd>
                 </div>)}

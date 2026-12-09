@@ -35,7 +35,7 @@ class Commission(models.Model):
 
 class CommissionRate(models.Model):
     kind = models.CharField(max_length=12, choices=Commission.Kind.choices, unique=True)
-    percent = models.DecimalField(max_digits=7, decimal_places=4, default="1.5000",
+    percent = models.DecimalField(max_digits=7, decimal_places=4, default="10.0000",
                                   help_text="Percentage of a new simulated event. Set to zero to disable.")
 
     class Meta:

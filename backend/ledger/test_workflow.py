@@ -9,16 +9,20 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from deposits.models import Deposit
-from investments.models import UserInvestment
+from investments.models import InvestmentPlan, UserInvestment
 from ledger.models import Entry
 from ledger.services import balance, wallet_for
 from users.models import User
-from withdrawals.models import Withdrawal
+from withdrawals.models import Withdrawal, WithdrawalMethod
 
 
 class SimulationWorkflowTest(TestCase):
     def test_registered_member_and_admin_complete_simulation(self):
         call_command("seed_simulation")
+        WithdrawalMethod.objects.get_or_create(code="workflow-test", defaults={"name": "Workflow test"})
+        legacy = InvestmentPlan.objects.get(name="Fictional Basics")
+        legacy.active = True
+        legacy.save(update_fields=["active"])
         password = token_urlsafe(24)
         member = APIClient(enforce_csrf_checks=True)
         csrf = member.get("/api/auth/csrf/").data["csrfToken"]
@@ -61,7 +65,7 @@ class SimulationWorkflowTest(TestCase):
         dashboard(balance="1000", total_deposit="1000")
         self.assertEqual(Entry.objects.filter(kind="deposit_confirmed").count(), 1)
 
-        plan = member.get("/api/investments/plans/").data[0]
+        plan = next(item for item in member.get("/api/investments/plans/").data if item["id"] == legacy.pk)
         posted = post("/api/investments/", {"target": plan["id"], "amount": "400", "request_key": str(uuid4())}, 201)
         investment = UserInvestment.objects.get(reference=posted["reference"])
         investment_path = f"/api/investments/records/{investment.reference}/"
@@ -87,7 +91,10 @@ class SimulationWorkflowTest(TestCase):
         fee = Decimal(method["fee"])
 
         def withdraw():
-            posted = post("/api/withdrawals/", {"target": method["id"], "amount": "100", "request_key": str(uuid4())}, 201)
+            request = {"target": method["id"], "amount": "100", "request_key": str(uuid4())}
+            quote = post("/api/withdrawals/quote/", request)
+            posted = post("/api/withdrawals/", {**request, "coin": quote["coin"], "network": quote["network"],
+                                                "fee": quote["fee"], "destination": "SIM-WORKFLOW-01"}, 201)
             self.assertEqual(balance(wallet_for(user, "reserved")), Decimal("100") + fee)
             return Withdrawal.objects.get(reference=posted["reference"])
 

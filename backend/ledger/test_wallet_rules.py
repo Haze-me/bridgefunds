@@ -1,10 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from decimal import Decimal
 from threading import Barrier
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.db import connections
 from django.test import TestCase, TransactionTestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from investments.models import InvestmentPlan, UserInvestment
@@ -79,10 +82,16 @@ class WalletRulesTest(TestCase):
 
     def test_withdrawals_reserve_and_restore_the_selected_wallet(self):
         method = WithdrawalMethod.objects.create(name="Fictional method", code="fictional", fee=D("1"))
+        terms = {"target": method.pk, "coin": method.coin, "network": method.network,
+                 "fee": str(method.fee), "destination": "SIM-WALLET-01"}
         for source in ("deposit", "interest", "referral"):
             with self.subTest(source=source):
-                fund(self.user, source)
-                values = {"target": method.pk, "amount": "5", "request_key": str(uuid4()), "source_wallet": source}
+                if source == "referral":
+                    with patch("django.utils.timezone.now", return_value=timezone.now() - timedelta(days=7)):
+                        fund(self.user, source)
+                else:
+                    fund(self.user, source)
+                values = {**terms, "amount": "5", "request_key": str(uuid4()), "source_wallet": source}
                 response = self.client.post("/api/withdrawals/", values, format="json")
                 self.assertEqual(response.status_code, 201, response.data)
                 self.assertEqual(self.available(source), D("4"))
@@ -105,7 +114,7 @@ class WalletRulesTest(TestCase):
                 self.assertEqual(self.available("reserved"), D("0"))
         self.assertEqual(Entry.objects.filter(kind="withdrawal_completed").count(), 3)
         fund(self.user, "bonus")
-        blocked = self.client.post("/api/withdrawals/", {"target": method.pk, "amount": "1",
+        blocked = self.client.post("/api/withdrawals/", {**terms, "amount": "1",
                                    "request_key": str(uuid4()), "source_wallet": "bonus"}, format="json")
         self.assertEqual(blocked.status_code, 400, blocked.data)
         self.assertEqual(self.available("bonus"), D("10"))

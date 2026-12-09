@@ -66,7 +66,7 @@ const labels = {
   'Deposit submitted for review.': ['Depósito enviado para revisión.', 'Dépôt envoyé pour vérification.'],
   'Loading…': ['Cargando…', 'Chargement…'],
   'No records yet.': ['Aún no hay registros.', 'Aucun enregistrement.'],
-  'No active simulation options are available.': ['No hay opciones de simulación activas.', 'Aucune option de simulation active.'],
+  'No options are available right now.': ['No hay opciones disponibles en este momento.', 'Aucune option n’est disponible pour le moment.'],
   'Previous': ['Anterior', 'Précédent'],
   'Page': ['Página', 'Page'],
   'Reference': ['Referencia', 'Référence'],
@@ -303,6 +303,7 @@ const pageTitles = {
   '/dashboard': 'Dashboard', '/investment': 'Investment Plans', '/deposit': 'Deposit Methods',
   '/deposit/confirm': 'Confirm Deposit', '/deposit/proof': 'Upload Simulation Slip', '/deposit/history': 'Deposit History',
   '/investment/history': 'My Investments', '/withdraw': 'Withdrawal Methods', '/withdraw/history': 'Withdrawal History',
+  '/withdraw/review': 'Review Withdrawal', '/withdraw/submitted': 'Withdrawal Submitted',
   '/transactions': 'Deposit Wallet Transactions', '/transactions/interest': 'Interest Wallet Transactions', '/referrals': 'Referred Users',
   '/referrals/commissions': 'Referral Commissions', '/account': 'Account', '/account/transfer': 'Transfer Balance',
   '/account/2fa': '2FA Security', '/account/support': 'Support Ticket',
@@ -428,7 +429,7 @@ export function PortalChat({ publicPage = false }) {
 
   if (stage === 'provider') return null
 
-  return <div className="fixed right-3 bottom-3 z-30 flex max-w-[calc(100%_-_1.5rem)] flex-col items-end gap-2 sm:right-5 sm:bottom-5">
+  return <div className={`fixed right-3 z-30 flex max-w-[calc(100%_-_1.5rem)] flex-col items-end gap-2 sm:right-5 ${publicPage ? 'bottom-3 sm:bottom-5' : 'bottom-15 sm:bottom-17'}`}>
     {(stage === 'welcome' || stage === 'connecting') && <section id="portal-chat" aria-labelledby="portal-chat-title" className="w-80 max-w-full rounded-2xl border border-ink/15 bg-white p-4 shadow-xl">
       <header className="flex items-center gap-3">
         <BrandMark />
@@ -449,7 +450,7 @@ export function PortalChat({ publicPage = false }) {
       <p className="mt-3 text-sm">Sign in to send a message through BridgeFunds support.</p>
       <Link to="/login?return=contact" className={`${pill} mt-4 w-full text-center`}>Sign in for support</Link>
     </section>}
-    {open && <section id="portal-chat" aria-labelledby="portal-chat-title" className="flex max-h-[calc(100dvh-5rem)] w-88 max-w-full flex-col overflow-hidden rounded-2xl border border-ink/15 bg-white shadow-xl">
+    {open && <section id="portal-chat" aria-labelledby="portal-chat-title" className="flex max-h-[calc(100dvh-8rem)] w-88 max-w-full flex-col overflow-hidden rounded-2xl border border-ink/15 bg-white shadow-xl">
       <header className="flex items-center justify-between gap-3 bg-forest px-4 py-3 text-white">
         <h2 id="portal-chat-title">{t('Support chat')}</h2>
         <button type="button" aria-label={t('Close')} onClick={dismiss} className="rounded px-2 text-xl hover:bg-forest-dark">×</button>
