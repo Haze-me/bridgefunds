@@ -199,6 +199,12 @@ export function Dashboard() {
           <h2 className="mt-3 text-base text-ink">{t(title)}</h2>
           <p className="mt-1 max-w-full break-words font-display text-3xl font-bold tabular-nums text-forest">{formatAmount(data[key])}</p>
           <span className="mt-1 text-xs font-semibold tracking-wide text-ink/70">USDT</span>
+          {key === 'interest_balance' && data.interest_pending != null && (
+            <div className="mt-3 w-full border-t border-ink/10 pt-3 text-sm">
+              <p>{t('Earned, awaiting payout')} <strong className="text-forest">{formatAmount(data.interest_pending)} USDT</strong></p>
+              <Link to="/investment/history" className="mt-1 inline-block text-forest underline">{t('View payout dates')}</Link>
+            </div>
+          )}
         </article>)}
       </div>}
     </Feedback>

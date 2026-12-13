@@ -34,6 +34,7 @@ jobs:
 
       - name: Build and test release images
         env:
+          VITE_SMARTSUPP_WIDGET_KEY: ${{ vars.VITE_SMARTSUPP_WIDGET_KEY }}
           VITE_SMARTSUPP_CHAT_URL: ${{ vars.VITE_SMARTSUPP_CHAT_URL }}
           VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
         run: |
@@ -43,7 +44,7 @@ jobs:
           docker run --rm --network host -e DJANGO_SECRET_KEY=ci-only-local-test-secret \
             -e PGHOST=127.0.0.1 -e PGDATABASE=bridgefunds -e PGUSER=bridgefunds -e PGPASSWORD=ci-only \
             "$image_repo-backend:$GITHUB_SHA" python manage.py test --noinput
-          docker build -f deploy/Dockerfile.frontend --build-arg VITE_SMARTSUPP_CHAT_URL --build-arg VITE_WHATSAPP_NUMBER \
+          docker build -f deploy/Dockerfile.frontend --build-arg VITE_SMARTSUPP_WIDGET_KEY --build-arg VITE_SMARTSUPP_CHAT_URL --build-arg VITE_WHATSAPP_NUMBER \
             -t "$image_repo-frontend:$GITHUB_SHA" frontend
 
       - name: Publish release images

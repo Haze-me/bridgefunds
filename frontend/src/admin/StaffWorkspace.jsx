@@ -71,7 +71,7 @@ function Methods({ section, data, run, busy }) {
       <label className="grid gap-1 font-semibold">Network
         <input className={input} name="network" defaultValue={editing.network} required maxLength={40} placeholder="e.g. TRC20" />
       </label>
-      <label className="grid gap-1 font-semibold">Fee in simulated USDT
+      <label className="grid gap-1 font-semibold">Fee in USDT
         <input className={input} name="fee" type="number" min="0" step="0.000001" required defaultValue={editing.fee} />
         <span className="text-sm font-normal">A 100 USDT request with a 2 USDT fee reserves 102 USDT. Rejection releases the full amount.</span>
       </label>
@@ -216,13 +216,50 @@ function formatCell(value) {
 function ManagementTool({ tool, params, setParams }) {
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState({})
+  const [selected, setSelected] = useState([])
+  const [bonusRequest, setBonusRequest] = useState(null)
+  const [bonusNotice, setBonusNotice] = useState({})
+  const search = params.get('q') ?? ''
   const record = params.get('record')
   const creating = record === 'new'
   const base = `/staff/management/${tool}/`
   const path = record && !creating ? `${base}${encodeURIComponent(record)}/` : base
-  const query = creating ? '?new=1' : record ? '' : `?page=${encodeURIComponent(params.get('page') ?? '1')}`
+  const filters = new URLSearchParams({ page: params.get('page') ?? '1', q: search })
+  const query = creating ? '?new=1' : record ? '' : '?' + filters
   const { data, error } = useStaffData(path + query, revision)
-  const list = { section: 'management', tool }
+  const list = { section: 'management', tool, ...(search ? { q: search } : {}) }
+
+  function searchMembers(event) {
+    event.preventDefault()
+    const term = new FormData(event.currentTarget).get('search').trim()
+    setParams({ section: 'management', tool, ...(term ? { q: term } : {}) })
+  }
+
+  async function sendBonus(event) {
+    event.preventDefault()
+    if (bonusNotice.busy || !selected.length) return
+    const amount = new FormData(event.currentTarget).get('amount')
+    const requestKey = bonusRequest?.amount === amount ? bonusRequest.key : crypto.randomUUID()
+    setBonusRequest({ amount, key: requestKey })
+    setBonusNotice({ busy: true })
+    try {
+      const result = await api('/staff/bonus-offers/', {
+        method: 'POST', data: { user_ids: selected, amount, request_key: requestKey },
+      })
+      const summary = result.already_processed
+        ? 'This bonus request was already processed.'
+        : 'Bonus offers created and emails queued: ' + result.created + '.'
+      setBonusNotice({
+        message: summary + (result.skipped ? ' Members with a pending offer: ' + result.skipped + '.' : ''),
+
+      })
+      setSelected([])
+      setBonusRequest(null)
+      setRevision(current => current + 1)
+    } catch (failure) {
+      setBonusNotice({ error: failure.message })
+    }
+  }
   async function save(event) {
     event.preventDefault()
     if (notice.busy) return
@@ -256,12 +293,48 @@ function ManagementTool({ tool, params, setParams }) {
         <h2 className="text-2xl text-forest">{data.title}</h2>
         {data.add && <button className={button} onClick={() => setParams({ ...list, record: 'new' })}>Add record</button>}
       </div>
+      {tool === 'members' && data.rows && <form key={search} className="mb-4 flex flex-wrap items-end gap-2" onSubmit={searchMembers}>
+        <label className="grid grow gap-1">
+          <span>Search by name, username, or email</span>
+          <input name="search" type="search" defaultValue={search} maxLength={254} className={input} />
+        </label>
+        <button className={secondary}>Search</button>
+      </form>}
+      {data.can_offer_bonus && <form className="mb-4 grid gap-3 rounded-lg bg-paper p-4" onSubmit={sendBonus}>
+        <h3 className="font-semibold text-forest">Offer a practice deposit bonus</h3>
+        <p>Select members below. The bonus goes to their Bonus Wallet after their next eligible practice deposit is approved.</p>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="grid gap-1">
+            <span>Amount per member (simulated USDT)</span>
+            <input name="amount" type="number" className={input} required min="0.000001" step="0.000001" disabled={bonusNotice.busy} />
+          </label>
+          <button className={button} disabled={bonusNotice.busy || !selected.length}>
+            {bonusNotice.busy ? 'Sending…' : 'Send bonus offers (' + selected.length + ')'}
+          </button>
+          {selected.length > 0 && <button type="button" className={secondary} disabled={bonusNotice.busy} onClick={() => {
+            setSelected([])
+            setBonusRequest(null)
+          }}>Clear selection</button>}
+        </div>
+        {bonusNotice.message && <Notice>{bonusNotice.message}</Notice>}
+        {bonusNotice.error && <Notice error>{bonusNotice.error}</Notice>}
+      </form>}
       {data.rows && (data.rows.length ? <ResponsiveRecords
-        columns={[...data.columns.map(({ name, label }) => ({ key: name, label })), { key: 'details', label: 'Details' }]}
+        columns={[...data.columns.map(({ name, label }) => ({ key: name, label })), { key: 'details', label: 'Details' },
+          ...(data.can_offer_bonus ? [{ key: 'bonus', label: 'Bonus' }] : [])]}
         rows={data.rows} rowKey={row => row.id}
         renderCell={(row, key, index) => key === 'details'
           ? <Link className="font-semibold text-forest underline" to={`?section=management&tool=${tool}&record=${row.id}`}>Open</Link>
-          : formatCell(row.values[index])}
+          : key === 'bonus'
+            ? row.pending_bonus ? 'Offer pending' : row.bonus_eligible
+              ? <input type="checkbox" aria-label={'Select ' + row.values[0] + ' for a bonus'}
+                checked={selected.includes(row.id)} disabled={bonusNotice.busy || (!selected.includes(row.id) && selected.length >= 100)}
+                onChange={event => {
+                  setSelected(event.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))
+                  setBonusRequest(null)
+                }} />
+              : 'Unavailable'
+            : formatCell(row.values[index])}
       /> : <p>No records yet.</p>)}
       {data.pages > 1 && <div className="mt-4 flex flex-wrap items-center gap-3">
         <button className={secondary} disabled={data.page === 1} onClick={() => setParams({ ...list, page: data.page - 1 })}>Previous</button>
@@ -334,7 +407,7 @@ export default function StaffWorkspace() {
       </div>
     </header>
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-8">
-      <p className="mb-3 text-sm font-semibold text-forest">Staff workspace · Simulated USDT</p>
+      <p className="mb-3 text-sm font-semibold text-forest">Staff workspace · USDT</p>
       <h1 className="mb-5 text-3xl text-forest sm:text-4xl">{section === 'password' ? 'Account' : management ? 'Management' : available ? names[section] : 'Overview'}</h1>
       {signOut.error && <Notice error>{signOut.error}</Notice>}
       {error && <Notice error>{error.status === 403 ? <>A staff account is required. <Link className="underline" to="/staff/sign-in">Sign in with a staff account</Link></> : error.message}</Notice>}

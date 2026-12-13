@@ -27,6 +27,14 @@ class User(AbstractUser):
         ]
 
 
+class NotificationEmail(models.Model):
+    recipient = models.EmailField()
+    subject = models.CharField(max_length=120)
+    body = models.TextField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+
 class AuthSession(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)

@@ -2,6 +2,7 @@
 export const site = {
   name: 'BridgeFunds',
   supportEmail: 'support@bridgefundsmanagement.com',
+  smartsuppWidgetKey: 'dd980d8a1032a3654dd1e3bde84170f7882a5d7d',
   tagline: '',
 }
 

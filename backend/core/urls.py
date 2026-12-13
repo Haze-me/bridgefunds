@@ -3,6 +3,7 @@ from django.urls import include, path, re_path
 from core.admin import views as staff
 from core.admin import api as staff_api
 from core.admin.management import manage as staff_manage
+from core.admin.bonuses import offer_bonus
 from users import views as auth
 from users import security_views
 from users.admin_auth import SecurityAdminLoginForm
@@ -26,6 +27,7 @@ admin.site.index_title = "Management"
 urlpatterns = [
     path("api/staff/", staff_api.overview),
     path("api/staff/process-payouts/", staff_api.process_payouts),
+    path("api/staff/bonus-offers/", offer_bonus),
     path("api/staff/management/<slug:key>/", staff_manage),
     path("api/staff/management/<slug:key>/<int:pk>/", staff_manage),
     path("api/staff/deposits/<int:pk>/proof/", staff_api.proof),

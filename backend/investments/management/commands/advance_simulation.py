@@ -8,6 +8,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         now = timezone.now()
-        settled = sum(advance_investment(pk, now) for pk in
-                      UserInvestment.objects.filter(status="active").values_list("pk", flat=True).iterator())
-        self.stdout.write(f"Settled {settled} simulated investments.")
+        checked = matured = 0
+        active_ids = UserInvestment.objects.filter(status=UserInvestment.Status.ACTIVE).values_list("pk", flat=True)
+        for pk in active_ids.iterator():
+            matured += advance_investment(pk, now)
+            checked += 1
+        self.stdout.write(f"Checked {checked} active investments for due interest. Matured {matured}.")

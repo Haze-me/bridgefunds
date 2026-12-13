@@ -2,6 +2,7 @@ import { BrandMark } from './Brand'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../data/api'
+import { site } from '../data/site'
 import { browserLanguages, extraPortalTranslation, portalLanguages, translatePortalCatalog } from '../data/portalLanguages'
 import WhatsAppSupportLink from './WhatsAppSupportLink'
 import { hideSmartsupp, loadSmartsupp, onSmartsuppClose, smartsuppWidgetKey } from '../data/smartsupp'
@@ -348,7 +349,9 @@ export function PortalBanner() {
 }
 
 const chatPath = '/account/support/chat/'
-const chatKey = smartsuppWidgetKey(import.meta.env.VITE_SMARTSUPP_CHAT_URL)
+const chatKey = smartsuppWidgetKey(
+  import.meta.env.VITE_SMARTSUPP_CHAT_URL, import.meta.env.VITE_SMARTSUPP_WIDGET_KEY,
+) ?? site.smartsuppWidgetKey
 const whatsappChatLink = 'mt-2 block rounded-full border border-forest px-4 py-2.5 text-center text-sm font-bold text-forest hover:bg-sage'
 export function PortalChat({ publicPage = false }) {
   const { t } = usePortalText()

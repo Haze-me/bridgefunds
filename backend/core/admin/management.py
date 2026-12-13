@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -13,6 +14,7 @@ from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
+from deposits.models import DepositBonus
 from investments.models import InterestAccrual, InvestmentPlan, UserInvestment
 from ledger.models import Entry
 from referrals.models import Commission, CommissionRate, Referral
@@ -35,7 +37,7 @@ class Tool:
 User = get_user_model()
 TOOLS = {
     "members": Tool("Members", "Member accounts", User,
-                    ("username", "email", "first_name", "last_name", "is_active", "is_staff"),
+                    ("username", "email", "first_name", "last_name", "is_active", "is_staff", "date_joined"),
                     ("email", "first_name", "last_name", "is_active", "is_staff", "groups"),
                     superuser_only=True),
     "groups": Tool("Members", "Staff permission groups", Group, ("name",), ("name", "permissions"), True, True),
@@ -130,11 +132,34 @@ def manage(request, key, pk=None):
     queryset = tool.model.objects.all()
     columns = [{"name": name, "label": str(tool.model._meta.get_field(name).verbose_name).capitalize()} for name in tool.columns]
     if pk is None and not creating:
+        can_offer_bonus = key == "members" and request.user.is_superuser
+        if key == "members":
+            search = request.query_params.get("q", "").strip()[:254]
+            if search:
+                queryset = queryset.filter(
+                    Q(username__icontains=search) | Q(email__icontains=search)
+                    | Q(first_name__icontains=search) | Q(last_name__icontains=search),
+                )
+        if can_offer_bonus:
+            queryset = queryset.annotate(
+                pending_bonus=Exists(DepositBonus.objects.filter(user_id=OuterRef("pk"), claimed_with__isnull=True)),
+                has_deposit_wallet=Exists(Wallet.objects.filter(user_id=OuterRef("pk"), kind=Wallet.Kind.DEPOSIT)),
+            )
         page = Paginator(queryset.order_by("-pk"), 25).get_page(request.query_params.get("page"))
         return Response({
             "title": tool.title, "add": perms["add"], "columns": columns, "page": page.number,
             "pages": page.paginator.num_pages,
-            "rows": [{"id": row.pk, "values": [value_for(row, name) for name in tool.columns]} for row in page],
+            "can_offer_bonus": can_offer_bonus,
+            "rows": [{
+                "id": row.pk, "values": [value_for(row, name) for name in tool.columns],
+                **({
+                    "pending_bonus": row.pending_bonus,
+                    "bonus_eligible": bool(
+                        row.is_active and not row.is_staff and not row.is_superuser and row.email
+                        and row.has_deposit_wallet and not row.pending_bonus
+                    ),
+                } if can_offer_bonus else {}),
+            } for row in page],
         })
 
     if request.method == "POST" and not creating and not perms["change"]:

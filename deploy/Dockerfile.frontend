@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG VITE_SMARTSUPP_WIDGET_KEY
 ARG VITE_SMARTSUPP_CHAT_URL
 ARG VITE_WHATSAPP_NUMBER
 RUN npm run build

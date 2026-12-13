@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.db.models import Case, IntegerField, Value, When
 from ledger.records import Method, RequestRecord
@@ -36,6 +37,26 @@ class Deposit(RequestRecord):
 
     method = models.ForeignKey(DepositMethod, on_delete=models.PROTECT)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+
+
+class DepositBonus(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    offered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="deposit_bonuses_offered",
+    )
+    amount = models.DecimalField(max_digits=24, decimal_places=6)
+    offered_at = models.DateTimeField(auto_now_add=True)
+    request_key = models.UUIDField()
+    claimed_with = models.OneToOneField(Deposit, on_delete=models.PROTECT, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="deposit_bonus_positive_amount"),
+            models.UniqueConstraint(fields=["user", "request_key"], name="deposit_bonus_unique_request"),
+            models.UniqueConstraint(
+                fields=["user"], condition=models.Q(claimed_with__isnull=True), name="deposit_bonus_one_pending",
+            ),
+        ]
 
 
 class DepositProof(models.Model):

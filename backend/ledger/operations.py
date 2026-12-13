@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from users.models import User
 from wallets.models import INVESTMENT_SOURCES, WITHDRAWAL_SOURCES, Wallet
-from deposits.models import Deposit
+from deposits.models import Deposit, DepositBonus
 from withdrawals.models import Withdrawal, WithdrawalDestination, WithdrawalMethod
 from investments.models import InterestAccrual, PayoutSchedule, UserInvestment
 from referrals.models import Commission
@@ -42,10 +42,18 @@ def deposit_transition(pk, status):
         raise ValidationError("Invalid deposit status transition.")
     if status == "confirmed":
         system, deposit_wallet = system_wallet(), wallet_for(record.user, K.DEPOSIT)
+        bonus_wallet = wallet_for(record.user, K.BONUS)
         commission = CommissionEvent(record.user, Commission.Kind.DEPOSIT, record.amount)
-        commission.lock_with(system, deposit_wallet)
+        commission.lock_with(system, deposit_wallet, bonus_wallet)
         entry = movement(record, "deposit_confirmed", system, deposit_wallet, record.amount)
         commission.settle(entry)
+        bonus = DepositBonus.objects.filter(
+            user_id=record.user_id, claimed_with__isnull=True, offered_at__lte=record.created_at,
+        ).first()
+        if bonus:
+            movement(record, "deposit_bonus", system, bonus_wallet, bonus.amount)
+            bonus.claimed_with = record
+            bonus.save(update_fields=["claimed_with"])
     record.status = status
     record.save(update_fields=["status"])
     return record

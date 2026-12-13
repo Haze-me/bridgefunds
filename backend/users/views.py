@@ -25,6 +25,7 @@ from wallets.models import Wallet
 from .auth import active_sessions, check_csrf, idle_limit
 from .email_verification import email_verification
 from .models import AuthSession, User
+from .notifications import queue_registration_notice
 from .security import check_login
 
 class AuthThrottle(AnonRateThrottle):
@@ -35,6 +36,7 @@ class InvalidSession(APIException):
     default_detail = "Invalid credentials or expired session."
 
 class Registration(serializers.ModelSerializer):
+    email = serializers.EmailField(required=True)
     password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
     confirm_password = serializers.CharField(required=False, write_only=True, trim_whitespace=False, max_length=128)
     referral = serializers.CharField(required=False, allow_blank=True, max_length=32, write_only=True)
@@ -77,6 +79,7 @@ class Registration(serializers.ModelSerializer):
                 Wallet.open_for(user)
                 if referrer:
                     Referral.objects.create(referrer=referrer, referred=user)
+                queue_registration_notice(user)
         except IntegrityError as error:
             raise ValidationError("Username or email is already registered.") from error
         return user

@@ -53,10 +53,18 @@ class PublicPlanPayoutTests(TestCase):
             data = self.client.get(receipt).data
             self.assertEqual(Decimal(data["earned"]), 10)
             self.assertEqual(Decimal(data["received"]), 0)
+        with patch("django.utils.timezone.now", return_value=self.start + timedelta(days=2)):
+            dashboard = self.client.get("/api/dashboard/").data
+            self.assertEqual(Decimal(dashboard["interest_pending"]), 20)
+            self.assertEqual(Decimal(dashboard["interest_balance"]), 0)
         for day, expected in ((6, 0), (7, 70), (7, 70), (21, 210)):
             advance_investment(position.pk, self.start + timedelta(days=day))
             self.assertEqual(balance(interest), expected)
             self.assertEqual(balance(bonus), 0)
+        with patch("django.utils.timezone.now", return_value=self.start + timedelta(days=22)):
+            dashboard = self.client.get("/api/dashboard/").data
+            self.assertEqual(Decimal(dashboard["interest_pending"]), 10)
+            self.assertEqual(Decimal(dashboard["interest_balance"]), 210)
         data = self.client.get(receipt).data
         self.assertEqual(Decimal(data["received"]), 210)
         self.assertEqual(datetime.fromisoformat(data["next_payment"]), self.start + timedelta(days=28))

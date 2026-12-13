@@ -55,6 +55,16 @@ services:
     init: true
     restart: unless-stopped
 
+  notification-worker:
+    image: ${IMAGE_REPO}-backend:${IMAGE_TAG}
+    environment: *django-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "while true; do python manage.py send_notifications; sleep 60 & wait $$!; done"]
+    init: true
+    restart: unless-stopped
+
   db:
     image: postgres:16-alpine
     environment:

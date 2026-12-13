@@ -41,7 +41,7 @@ class StaffConsoleTests(TestCase):
         self.assertEqual(client.post(url).status_code, 403)
         client.force_authenticate(self.admin)
         self.assertEqual(client.get(url).status_code, 405)
-        self.assertContains(client.post(url), "Settled 0")
+        self.assertContains(client.post(url), "Checked 0 active investments for due interest. Matured 0.")
 
     def test_registered_management_is_available_under_staff(self):
         self.client.force_login(self.admin)

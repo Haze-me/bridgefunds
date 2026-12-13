@@ -25,7 +25,7 @@ def withdrawable_balance(wallet):
     return max(ZERO, credits - debits)
 
 def wallet_for(user, kind):
-    return Wallet.objects.get(user=user, kind=kind)
+    return Wallet.objects.get_or_create(user=user, kind=kind)[0]
 
 def system_wallet():
     return Wallet.objects.get_or_create(user=None, kind=Wallet.Kind.SYSTEM)[0]

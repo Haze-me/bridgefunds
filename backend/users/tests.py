@@ -9,7 +9,7 @@ from django.core.cache import cache
 from rest_framework.test import APIClient
 from referrals.models import Referral
 from wallets.models import Wallet
-from .models import AuthSession, EmailChallenge, User
+from .models import AuthSession, EmailChallenge, NotificationEmail, User
 
 class AuthenticationTests(TestCase):
     def setUp(self):
@@ -32,6 +32,7 @@ class AuthenticationTests(TestCase):
         challenge = self.post("/api/auth/register/", self.payload)
         self.assertEqual(challenge.status_code, 202)
         self.assertFalse(User.objects.filter(username="sam").exists())
+        self.assertFalse(NotificationEmail.objects.exists())
         self.assertNotIn("sim_access", challenge.cookies)
         self.assertEqual(mail.outbox[0].to, [self.payload["email"]])
         code = re.search(r"\b[0-9]{6}\b", mail.outbox[-1].body).group()
@@ -41,6 +42,21 @@ class AuthenticationTests(TestCase):
         self.assertEqual(self.post("/api/auth/register/", {**data, "verification_code": wrong}).status_code, 400)
         self.assertEqual(self.post("/api/auth/register/", data).status_code, 200)
         self.assertEqual(self.post("/api/auth/register/", data).status_code, 400)
+        notice = NotificationEmail.objects.get(recipient="admin@bridgefundsmanagement.com")
+        self.assertIn(self.payload["email"], notice.body)
+        self.assertNotIn(self.payload["password"], notice.body)
+
+    def test_dashboard_provisions_missing_wallets_on_refresh(self):
+        user = User.objects.create_user("partial_wallets", "partial-wallets@example.test")
+        existing = Wallet.objects.create(user=user, kind=Wallet.Kind.DEPOSIT)
+        self.client.force_authenticate(user)
+        for _ in range(2):
+            response = self.client.get("/api/dashboard/")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["interest_balance"], "0.000000")
+            self.assertEqual(response.data["bonus_balance"], "0.000000")
+        self.assertEqual(Wallet.objects.get(user=user, kind=Wallet.Kind.DEPOSIT).pk, existing.pk)
+        self.assertEqual(Wallet.objects.filter(user=user).count(), 4)
 
     def test_registration_csrf_dashboard_refresh_and_logout(self):
         self.assertEqual(self.client.post("/api/auth/register/", self.payload, format="json").status_code, 403)
