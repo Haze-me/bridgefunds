@@ -34,12 +34,12 @@ class DepositBonusTests(TestCase):
             self.assertEqual(response.status_code, 200, response.data)
             self.assertEqual(response.data["created"], 2)
         self.assertEqual(DepositBonus.objects.count(), 2)
-        self.assertEqual(NotificationEmail.objects.count(), 2)
+        self.assertEqual(NotificationEmail.objects.filter(subject="You have a BridgeFunds bonus").count(), 2)
         for _ in range(2):
             call_command("send_notifications", stdout=StringIO())
-        self.assertCountEqual([message.to[0] for message in mail.outbox], [first.email, second.email])
-
-        self.assertTrue(all("Bonus Wallet" in message.body for message in mail.outbox))
+        bonus_emails = [message for message in mail.outbox if message.subject == "You have a BridgeFunds bonus"]
+        self.assertCountEqual([message.to[0] for message in bonus_emails], [first.email, second.email])
+        self.assertTrue(all("Bonus Wallet" in message.body for message in bonus_emails))
 
         deposit_wallet = wallet_for(first, Wallet.Kind.DEPOSIT)
         bonus_wallet = wallet_for(first, Wallet.Kind.BONUS)

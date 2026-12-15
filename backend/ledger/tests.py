@@ -10,7 +10,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 from deposits.models import DepositMethod
 from investments.models import InvestmentPlan
-from users.models import User
+from users.models import NotificationEmail, User
 from referrals.models import Commission, Referral
 from wallets.models import Wallet
 from withdrawals.models import WithdrawalMethod
@@ -46,6 +46,15 @@ class SimulationTests(TestCase):
         deposit_transition(deposit.pk, "confirmed")
         self.assertEqual(balance(self.deposit), D("10"))
         self.assertEqual(Entry.objects.count(), 1)
+        rejected = deposit_request(self.user, uuid4(), D("3"), self.method)
+        deposit_transition(rejected.pk, "rejected")
+        deposit_transition(rejected.pk, "rejected")
+        notices = NotificationEmail.objects.filter(recipient=self.user.email).order_by("pk")
+        self.assertEqual(list(notices.values_list("subject", flat=True)), [
+            "BridgeFunds deposit received", "BridgeFunds deposit approved",
+            "BridgeFunds deposit received", "BridgeFunds deposit rejected",
+        ])
+        self.assertIn(rejected.reference, notices.last().body)
         with self.assertRaises(DatabaseError), transaction.atomic():
             Entry.objects.update(description="changed")
 
@@ -64,6 +73,14 @@ class SimulationTests(TestCase):
         withdraw_transition(new.pk, "completed")
         self.assertEqual(balance(self.deposit), D("1"))
         self.assertEqual(balance(wallet_for(self.user, "reserved")), D("0"))
+        notices = NotificationEmail.objects.filter(recipient=self.user.email, subject__startswith="BridgeFunds withdrawal").order_by("pk")
+        self.assertEqual(list(notices.values_list("subject", flat=True)), [
+            "BridgeFunds withdrawal received", "BridgeFunds withdrawal rejected",
+            "BridgeFunds withdrawal received", "BridgeFunds withdrawal approved", "BridgeFunds withdrawal completed",
+        ])
+        self.assertIn("Hello trader,", notices.last().body)
+        self.assertIn("Withdrawal amount: 8 USDT", notices.last().body)
+        self.assertIn(new.reference, notices.last().body)
 
     def test_investment_accrual_and_maturity(self):
         fund(self.user, self.method, "50")

@@ -38,6 +38,58 @@ def queue_bonus_notices(users, amount):
     ])
 
 
+TRANSACTION_UPDATES = {
+    ("Deposit", "pending"): (
+        "received", "We received your deposit request. Our team will review it and email you with a decision.",
+    ),
+    ("Deposit", "confirmed"): (
+        "approved", "We approved your deposit and credited the amount to your Available Wallet.",
+    ),
+    ("Deposit", "rejected"): (
+        "rejected", "After review, we were unable to approve your deposit request. "
+        "Your Available Wallet balance did not change.",
+    ),
+    ("Withdrawal", "pending"): (
+        "received", "We received your withdrawal request. Our team will review it and email you with a decision.",
+    ),
+    ("Withdrawal", "approved"): (
+        "approved", "We approved your withdrawal request. "
+        "It is awaiting completion, and we will email you once it is complete.",
+    ),
+    ("Withdrawal", "rejected"): (
+        "rejected", "After review, we were unable to approve your withdrawal request. "
+        "We returned the reserved amount and any fee to the wallet you selected.",
+    ),
+    ("Withdrawal", "completed"): (
+        "completed", "Your withdrawal request is complete.",
+    ),
+}
+
+
+def queue_transaction_notice(record, operation):
+    user = record.user
+    update = TRANSACTION_UPDATES.get((operation, record.status))
+    if not update or not user.email:
+        return
+    status, detail = update
+    name = user.get_full_name() or user.username
+    amount = f"{record.amount:,.6f}".rstrip("0").rstrip(".")
+    NotificationEmail.objects.create(
+        recipient=user.email,
+        subject=f"BridgeFunds {operation.lower()} {status}",
+        body=(
+            f"Hello {name},\n\n"
+            f"{detail}\n\n"
+            f"{operation} amount: {amount} USDT\n"
+            f"Request reference: {record.reference}\n\n"
+            f"You can view the request in your {operation.lower()} history after signing in to BridgeFunds. "
+            "If you have a question, contact BridgeFunds Support and include the request reference.\n\n"
+            "Kind regards,\n"
+            "BridgeFunds Support"
+        ),
+    )
+
+
 def send_notification(message):
     try:
         if send_mail(message.subject, message.body, settings.DEFAULT_FROM_EMAIL, [message.recipient]) == 1:

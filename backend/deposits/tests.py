@@ -8,7 +8,7 @@ from PIL import Image, PngImagePlugin
 from rest_framework.test import APIClient
 
 from ledger.models import Entry
-from users.models import User
+from users.models import NotificationEmail, User
 from wallets.models import Wallet
 from .models import Deposit, DepositMethod, DepositProof
 
@@ -23,7 +23,9 @@ def slip(color="white"):
 
 class DepositProofTests(TestCase):
     def setUp(self):
-        self.owner = User.objects.create_user("slip_owner", "slip-owner@example.test")
+        self.owner = User.objects.create_user(
+            "slip_owner", "slip-owner@example.test", first_name="Alex", last_name="Morgan",
+        )
         self.other = User.objects.create_user("other", "slip-other@example.test")
         Wallet.open_for(self.owner)
         self.client = APIClient()
@@ -45,6 +47,12 @@ class DepositProofTests(TestCase):
         self.assertEqual(self.upload(slip("black")).status_code, 400)
         self.assertEqual(DepositProof.objects.count(), 1)
         self.assertEqual(Deposit.objects.count(), 1)
+        notice = NotificationEmail.objects.get()
+        self.assertEqual(notice.recipient, self.owner.email)
+        self.assertEqual(notice.subject, "BridgeFunds deposit received")
+        self.assertIn("Hello Alex Morgan,", notice.body)
+        self.assertIn("Deposit amount: 50 USDT", notice.body)
+        self.assertIn(result.data["reference"], notice.body)
         self.assertTrue(self.client.get("/api/deposits/").data["results"][0]["has_proof"])
         proof = DepositProof.objects.get()
         self.assertNotIn(b"fictional-private-metadata", proof.image)
@@ -69,6 +77,7 @@ class DepositProofTests(TestCase):
         self.assertEqual(self.upload(fake).status_code, 400)
         self.assertEqual(self.client.post("/api/deposits/with-proof/", self.payload).status_code, 400)
         self.assertFalse(Deposit.objects.exists())
+        self.assertFalse(NotificationEmail.objects.exists())
 
     def test_large_slip_is_compressed_before_storage(self):
         output = BytesIO()

@@ -52,11 +52,16 @@ def overview(request):
     })
 
 
+class CanProcessPayouts(IsAdminUser):
+    message = "Sign in with a super admin account to process due payouts."
+
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and request.user.is_superuser
+
+
 @api_view(["POST"])
-@permission_classes([IsAdminUser])
+@permission_classes([CanProcessPayouts])
 def process_payouts(request):
-    if not request.user.is_superuser:
-        raise PermissionDenied()
     output = StringIO()
     call_command("advance_simulation", stdout=output)
     return Response({"message": output.getvalue().strip()})

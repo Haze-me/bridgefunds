@@ -373,7 +373,8 @@ export default function StaffWorkspace() {
       const result = await api('/staff/process-payouts/', { method: 'POST' })
       setPayouts({ message: `Due payouts processed. ${result.message}` })
     } catch (error) {
-      setPayouts({ error: error.message })
+      setPayouts({ error: error.message, denied: error.status === 403 })
+      if (error.status === 403) setRevision(current => current + 1)
     }
   }
   const tool = params.get('tool')
@@ -410,6 +411,9 @@ export default function StaffWorkspace() {
       <p className="mb-3 text-sm font-semibold text-forest">Staff workspace · USDT</p>
       <h1 className="mb-5 text-3xl text-forest sm:text-4xl">{section === 'password' ? 'Account' : management ? 'Management' : available ? names[section] : 'Overview'}</h1>
       {signOut.error && <Notice error>{signOut.error}</Notice>}
+      {!section && payouts.error && <Notice error>
+        {payouts.error}{payouts.denied && <> <Link className="underline" to="/staff/sign-in">Open staff sign-in</Link></>}
+      </Notice>}
       {error && <Notice error>{error.status === 403 ? <>A staff account is required. <Link className="underline" to="/staff/sign-in">Sign in with a staff account</Link></> : error.message}</Notice>}
       {!data && !error && <Notice>Loading staff workspace…</Notice>}
       {data && !section && <>
@@ -420,7 +424,7 @@ export default function StaffWorkspace() {
             <p className="mt-2">Process scheduled interest and return principal for investments that have matured.</p>
             <button className={`${button} mt-4`} disabled={payouts.busy} onClick={processPayouts}>{payouts.busy ? 'Processing…' : 'Process Due Payouts'}</button>
             {payouts.message && <Notice>{payouts.message}</Notice>}
-            {payouts.error && <Notice error>{payouts.error}</Notice>}
+
           </section>}
           {Object.entries(data.sections).map(([key, access]) => <Link key={key} to={`?section=${key}`} className={`${panel} hover:border-gold`}>
             <h2 className="text-2xl text-forest">{names[key]}</h2>

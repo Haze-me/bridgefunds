@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from users.models import User
+from users.notifications import queue_transaction_notice
 from wallets.models import INVESTMENT_SOURCES, WITHDRAWAL_SOURCES, Wallet
 from deposits.models import Deposit, DepositBonus
 from withdrawals.models import Withdrawal, WithdrawalDestination, WithdrawalMethod
@@ -29,9 +30,12 @@ def existing(model, user, key, amount, relation, target, source=None):
 
 @transaction.atomic
 def deposit_request(user, key, amount, method):
-    return existing(Deposit, user, key, amount, "method", method) or Deposit.objects.create(
-        user=user, request_key=key, amount=amount, method=method,
-    )
+    prior = existing(Deposit, user, key, amount, "method", method)
+    if prior:
+        return prior
+    record = Deposit.objects.create(user=user, request_key=key, amount=amount, method=method)
+    queue_transaction_notice(record, "Deposit")
+    return record
 
 @transaction.atomic
 def deposit_transition(pk, status):
@@ -56,6 +60,7 @@ def deposit_transition(pk, status):
             bonus.save(update_fields=["claimed_with"])
     record.status = status
     record.save(update_fields=["status"])
+    queue_transaction_notice(record, "Deposit")
     return record
 
 @transaction.atomic
@@ -86,6 +91,7 @@ def withdraw_request(user, key, amount, method, source="deposit", *, destination
     if destination:
         WithdrawalDestination.objects.update_or_create(user=user, coin=record.coin, network=record.network,
                                                        defaults={"address": destination})
+    queue_transaction_notice(record, "Withdrawal")
     return record
 
 @transaction.atomic
@@ -102,6 +108,7 @@ def withdraw_transition(pk, status):
                  destination, record.amount + record.fee)
     record.status = status
     record.save(update_fields=["status"])
+    queue_transaction_notice(record, "Withdrawal")
     return record
 
 @transaction.atomic

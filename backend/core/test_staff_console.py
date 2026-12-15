@@ -38,8 +38,10 @@ class StaffConsoleTests(TestCase):
         client = APIClient()
         url = "/api/staff/process-payouts/"
         client.force_authenticate(self.viewer)
-        self.assertEqual(client.post(url).status_code, 403)
+        self.assertContains(client.post(url), "Sign in with a super admin account to process due payouts.", status_code=403)
+        self.assertFalse(client.get("/api/staff/").data["can_process_payouts"])
         client.force_authenticate(self.admin)
+        self.assertTrue(client.get("/api/staff/").data["can_process_payouts"])
         self.assertEqual(client.get(url).status_code, 405)
         self.assertContains(client.post(url), "Checked 0 active investments for due interest. Matured 0.")
 
