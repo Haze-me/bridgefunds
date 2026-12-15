@@ -5,7 +5,7 @@ import WhatsAppSupportLink from '../components/WhatsAppSupportLink'
 import EmailCode, { EmailCodeActions, useEmailCode } from '../components/EmailCode'
 import { usePortalText } from '../components/PortalChrome'
 import { api } from '../data/api'
-import { site } from '../data/site'
+import { officeMapLink, site } from '../data/site'
 import { Img, wrap } from '../components/ui'
 
 const input = 'mt-2 w-full rounded-lg border border-ink/20 bg-white px-4 py-3 font-normal text-ink outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15'
@@ -67,13 +67,25 @@ export function Contact() {
       </section>
 
       <section aria-labelledby="contact-map-label" className="bg-sage">
-        <div className={`${wrap} flex flex-wrap items-center justify-between gap-3 py-3 text-sm`}>
-          <h2 id="contact-map-label" className="font-semibold text-forest">London Bridge · Reference map</h2>
-          <a href="https://www.google.com/maps/search/?api=1&query=London%20Bridge%2C%20London" target="_blank" rel="noopener noreferrer" className="font-semibold text-forest underline">Open in Google Maps</a>
+        <div className={`${wrap} py-10 md:py-14`}>
+          <h2 id="contact-map-label" className="mb-6 text-3xl text-forest">Company locations</h2>
+          <div className="grid gap-5 md:grid-cols-2">
+            {site.offices.map(({ city, address, neighborhood }) => (
+              <article key={city} className="min-w-0 overflow-hidden rounded-2xl bg-white">
+                <div className="px-5 py-4">
+                  <h3 className="text-xl text-forest">{city}</h3>
+                  <address className="mt-2 not-italic">{address}</address>
+                  <p className="mt-1 text-sm text-ink/75">{neighborhood}</p>
+                  <a href={officeMapLink(address)} target="_blank" rel="noopener noreferrer"
+                    className="mt-3 inline-block font-semibold text-forest underline">Open {city} location in Google Maps</a>
+                </div>
+                <iframe title={`Map of the ${city} location`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(address)}&t=k&z=16&output=embed`}
+                  className="block h-64 w-full border-0" />
+              </article>
+            ))}
+          </div>
         </div>
-        <iframe title="Satellite map of London Bridge" loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
-          src="https://maps.google.com/maps?q=London%20Bridge%2C%20London&t=k&z=14&output=embed"
-          className="block h-64 w-full border-0 md:h-72" />
       </section>
     </>
   )

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import Brand from './Brand'
 import MenuToggle from './MenuToggle'
 import { PortalChat } from './PortalChrome'
-import { footerLinks, nav, site } from '../data/site'
+import { footerLinks, nav, officeMapLink, site } from '../data/site'
 
 const linkClass = ({ isActive }) => `block py-3 xl:py-0 ${isActive ? 'text-gold' : 'hover:text-white'}`
 
@@ -109,8 +109,14 @@ export default function Layout() {
           </div>
           <div>
             <h3 className="mb-5 text-lg text-ink">Get in touch</h3>
-            <p>Get help with your account.</p>
-            <a href={`mailto:${site.supportEmail}`} className="mt-4 block text-brand [overflow-wrap:anywhere] hover:underline">{site.supportEmail}</a>
+            <address className="space-y-3 leading-relaxed not-italic text-ink/75">
+              {site.offices.map(({ city, address }) => (
+                <a key={city} href={officeMapLink(address)} target="_blank" rel="noopener noreferrer" className="block hover:underline">
+                  {address}
+                </a>
+              ))}
+            </address>
+            <a href={`mailto:${site.supportEmail}`} className="mt-5 block text-ink/75 [overflow-wrap:anywhere] hover:underline">{site.supportEmail}</a>
             <Link to="/account/support" className="mt-2 block text-brand hover:underline">Support tickets</Link>
           </div>
         </div>
